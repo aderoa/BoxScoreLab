@@ -94,7 +94,13 @@ async function boot(nowMs, storage) {
     fetch: fakeFetch, pako: fakePako, performance: { now: () => Date.now() },
     setTimeout: (f, ms) => { const t = setTimeout(f, Math.min(ms || 0, 5)); timers.add(t); return t; },
     clearTimeout, setInterval: () => 0, clearInterval() {},
-    requestAnimationFrame: f => setTimeout(f, 0), requestIdleCallback: undefined,
+    requestAnimationFrame: f => setTimeout(f, 0),
+    // The boot's team-code diagnostic waits on idle callbacks; never granting
+    // one skips it (it only logs) and lets the test process exit.
+    requestIdleCallback: () => 0,
+    // scheduler.yield keeps the game's yieldToMain off MessageChannel, whose
+    // open ports would keep the test process alive after the last test.
+    scheduler: { yield: () => Promise.resolve() },
     MessageChannel, Intl, Date, Math, JSON, Promise, Uint8Array, Blob: class {}, URL,
     alert() {}, confirm() { return false; }, prompt() { return null; },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
