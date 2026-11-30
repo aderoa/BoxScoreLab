@@ -1,0 +1,76 @@
+name: Build daily
+
+# Regenerates dream-team-daily.html from index.html whenever the game
+# changes, so a fix to the game reaches the Daily Dream Team without being
+# made twice. Same pattern as Build studio, separate workflow and file.
+#
+# Build studio does not list dream-team-daily.html, daily/ or this file in
+# its paths, so nothing here triggers it (and a GITHUB_TOKEN push triggers
+# no workflow anyway).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      # ONLY these. Not dream-team-daily.html itself: this workflow commits
+      # that file, and listing it would make each run trigger the next.
+      - "index.html"
+      - "make_daily.py"
+      - "daily/**"
+      - "tests/daily*.js"
+      - ".github/workflows/daily-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-daily
+  cancel-in-progress: true
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate
+        # Fails if index.html lost a function, id or binding the daily layer
+        # hooks into, or if the layer contains a literal the Worker injects at.
+        run: python make_daily.py index.html dream-team-daily.html
+
+      - name: Test
+        # Rollover/DST/rotation unit tests, plus the real engine against the
+        # real data.bin: same day = same draws and results, different day
+        # differs, reload resumes, the main game's keys are never touched.
+        run: node --max-old-space-size=6144 --test tests/daily.test.js
+
+      - name: Confirm index.html was not modified
+        run: |
+          git diff --quiet -- index.html \
+            || { echo "::error::index.html changed -- the generator must never touch it"; exit 1; }
+
+      - name: Commit if it changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dream-team-daily.html
+          if git diff --cached --quiet -- dream-team-daily.html; then
+            echo "no change -- nothing to commit"
+            exit 0
+          fi
+          git commit -m "Rebuild dream-team-daily.html from ${GITHUB_SHA:0:7}"
+          # Build studio may have pushed a moment earlier for the same change.
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
