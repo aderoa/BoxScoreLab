@@ -1,0 +1,72 @@
+/* ===== DAILY LAYER (make_daily.py) =====
+   Styles only for what the daily adds. Everything else is index.html's own
+   CSS, so the daily looks like the game because it IS the game. */
+
+/* The full game's furniture the daily does not use: mode tabs, reset, best
+   records, the how-to-play pop-up (it describes the five-cup career) and the
+   difficulty picker (the level is set by the weekday). */
+.mode-tabs,.btn-reset-career,.btn-records,.btn-help,.setup-records-row,
+#difficultyPicker,#careerScreenSetup,#welcomeModal,#careerVictoryWrap{display:none!important}
+.difficulty-pill{cursor:default}
+.difficulty-pill:hover{filter:none}
+
+/* Today's board: cup, level, rule and progress, above everything. */
+.dtd-bar{max-width:720px;margin:0 auto 14px;padding:12px 14px;text-align:center;
+  background:linear-gradient(135deg,#1a1a3e 0%,#0e0e2a 100%);border:1px solid #2a2a55;border-radius:8px}
+.dtd-title{font-family:'Oswald',sans-serif;font-size:18px;font-weight:700;letter-spacing:3px;
+  text-transform:uppercase;color:#ffd700;line-height:1.2}
+.dtd-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 6px}
+.dtd-chip{font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;padding:4px 10px;border-radius:11px;border:1px solid #ff6b35;
+  color:#ffb08a;background:#22120a}
+.dtd-chip.easy{background:#0a1a14;border-color:#22c55e;color:#34d97a}
+.dtd-chip.normal{background:#0a132a;border-color:#3b82f6;color:#60a5fa}
+.dtd-chip.hard{background:#1a0a10;border-color:#ff6b6b;color:#ff8a8a}
+.dtd-chip.hof{background:#1a0508;border-color:#b91c1c;color:#ef4444}
+.dtd-chip.date{border-color:#3a3a55;color:#aaaadd;background:#0e0e2a}
+.dtd-rule{font-size:11px;color:#8888aa;line-height:1.5}
+.dtd-prog{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1.5px;color:#fff;margin-top:6px}
+.dtd-prog b{color:#ffd700}
+
+/* End screen. One column, built for 390px first. */
+#dtdEnd{max-width:720px;margin:0 auto}
+.dtd-hero{text-align:center;padding:18px 12px 16px;margin-bottom:16px;border-radius:10px;
+  background:linear-gradient(160deg,#2a2a55 0%,#0e0e2a 100%);border:1px solid #2a2a55}
+.dtd-hero.won{border-color:#e6c64a;box-shadow:0 0 24px rgba(255,215,0,.15)}
+.dtd-wl{font-family:'Oswald',sans-serif;font-size:72px;font-weight:700;color:#fff;line-height:1;
+  letter-spacing:2px;font-variant-numeric:tabular-nums}
+.dtd-verdict{font-family:'Oswald',sans-serif;font-size:16px;letter-spacing:2px;text-transform:uppercase;
+  margin-top:8px;color:#ff6b6b}
+.dtd-hero.won .dtd-verdict{color:#ffd700}
+.dtd-meta{font-size:11px;color:#8888aa;margin-top:6px;letter-spacing:1px}
+.dtd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.dtd-tile{text-align:center;padding:10px 4px;border-radius:8px;background:#12122b;border:1px solid #2a2a52}
+.dtd-tile b{display:block;font-family:'Oswald',sans-serif;font-size:24px;color:#ffd700;line-height:1.1}
+.dtd-tile span{font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#8888aa}
+.dtd-games{display:flex;flex-direction:column;gap:4px;margin-bottom:18px}
+.dtd-game{display:grid;grid-template-columns:22px 86px 1fr;gap:8px;align-items:baseline;font-size:12px;
+  padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.04)}
+.dtd-game .r{font-family:'Oswald',sans-serif;font-weight:700}
+.dtd-game .r.w{color:#34c759}.dtd-game .r.l{color:#ff4444}
+.dtd-game .s{color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dtd-game .o{color:#aaaadd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dtd-share{margin:18px 0;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.dtd-share .share-social{grid-template-columns:repeat(3,1fr)}
+.dtd-share-text{font-size:12px;color:#cfcff0;line-height:1.5;text-align:center;padding:0 4px}
+.dtd-native{align-self:center;padding:10px 18px;font-size:12px}
+.dtd-line{font-size:12px;color:#aaaadd;text-align:center;line-height:1.6;margin:10px 0}
+.dtd-line a{color:#ffd700}
+.dtd-line b{color:#fff;font-variant-numeric:tabular-nums}
+.dtd-full{display:block;text-align:center;margin:18px 0 6px;font-family:'Oswald',sans-serif;
+  font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#ff6b35}
+.dtd-name{display:flex;gap:8px;margin-top:8px}
+.dtd-name input{flex:1;min-width:0;height:40px;padding:0 10px;border-radius:10px;border:1px solid #2a2a52;
+  background:#0f0f24;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px}
+.dtd-name button{flex:0 0 auto;height:40px;padding:0 14px;border-radius:10px;border:none;background:#ffd700;
+  color:#1a1a2e;font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:1px;font-size:12px;cursor:pointer}
+.dtd-lb .lb-row{grid-template-columns:22px 52px 1fr 18px}
+.dtd-lb .lb-c-cup{color:#ffd700;text-align:right}
+@media(max-width:640px){
+  .dtd-share .share-social .soc span{display:inline}
+  .dtd-share .share-social{grid-template-columns:repeat(2,1fr)}
+}
