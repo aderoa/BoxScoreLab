@@ -1005,11 +1005,12 @@ function escapeHtmlS(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function cost2026(pct){return (pct/100)*CAP_2026}
 
-// ESPN CDN logo slugs keyed by modern franchise abbr
-const ESPN={ATL:'atl',BOS:'bos',BKN:'bkn',CHA:'cha',CHI:'chi',CLE:'cle',DAL:'dal',DEN:'den',DET:'det',GSW:'gs',HOU:'hou',IND:'ind',LAC:'lac',LAL:'lal',MEM:'mem',MIA:'mia',MIL:'mil',MIN:'min',NOP:'no',NYK:'ny',OKC:'okc',ORL:'orl',PHI:'phi',PHX:'phx',POR:'por',SAC:'sac',SAS:'sa',TOR:'tor',UTA:'utah',WAS:'wsh'};
-// full-URL overrides for franchises ESPN's CDN doesn't carry (historical teams)
-const LOGO_OVERRIDE={SEA:'https://upload.wikimedia.org/wikipedia/en/thumb/a/a4/Seattle_SuperSonics_logo.svg/1280px-Seattle_SuperSonics_logo.svg.png'};
-function logoUrl(slug){return "https://a.espncdn.com/i/teamlogos/nba/500/"+slug+".png"}
+// Logo file names keyed by modern franchise abbr: the same 500px primary logos as before,
+// now served from hoopsmatic.com (nba-headshots teams/logos/primary/<abbr>.png)
+const ESPN={ATL:'atl',BOS:'bos',BKN:'bkn',CHA:'cha',CHI:'chi',CLE:'cle',DAL:'dal',DEN:'den',DET:'det',GSW:'gsw',HOU:'hou',IND:'ind',LAC:'lac',LAL:'lal',MEM:'mem',MIA:'mia',MIL:'mil',MIN:'min',NOP:'nop',NYK:'nyk',OKC:'okc',ORL:'orl',PHI:'phi',PHX:'phx',POR:'por',SAC:'sac',SAS:'sas',TOR:'tor',UTA:'uta',WAS:'was'};
+// full-URL overrides for historical franchises (nba-headshots teams/logos/historical)
+const LOGO_OVERRIDE={SEA:'https://hoopsmatic.com/img/nba-headshots/teams/logos/historical/seattle-supersonics.svg'};
+function logoUrl(slug){return "https://hoopsmatic.com/img/nba-headshots/teams/logos/primary/"+slug+".png"}
 
 /* ---- per-(player,season) helpers ---- */
 const _seasonGamesCache={};
