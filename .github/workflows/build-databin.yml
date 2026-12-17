@@ -18,16 +18,29 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      # 2026-27: box scores for any season nba-boxscores lacks come from the nightly
+      # export in jsierrahoopshype/nba-stat-streaks (--fallback-base, the default; see
+      # README_databin.md). Salaries move to 2026-27: entries for 2026 are rebuilt from the
+      # sheet's "2027" column; 2025-26 (and earlier) entries in salaries.json are kept.
+      #
+      # PLACEHOLDERS, both from Alberto:
+      #   SEASON_CAP_2026: the official 2026-27 salary cap, in dollars. While it is 0 the
+      #     salary step is skipped and salaries.json stays exactly as it is.
+      #   salaries_sheet.csv: re-export Sheet1 with the current 2026-27 contracts in the
+      #     "2027" column (the committed copy is the 2025-26 sheet: its "2027" column
+      #     predates the 2026 offseason).
       - name: Build data.bin + salaries.json
+        env:
+          SEASON_CAP_2026: "0"   # PLACEHOLDER: official 2026-27 cap from Alberto, e.g. "165000000"
         run: |
           python scripts/build_databin.py \
             --history data_history.bin \
             --positions positions.csv \
             --salaries-sheet salaries_sheet.csv \
             --salaries-out salaries.json \
-            --salary-season 2025 \
-            --salary-col-header "2026" \
-            --season-cap 154647000 \
+            --salary-season 2026 \
+            --salary-col-header "2027" \
+            --season-cap "$SEASON_CAP_2026" \
             --recent-from 2025 \
             --out data.bin
       - name: Commit if changed
