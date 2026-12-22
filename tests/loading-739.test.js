@@ -1,4 +1,4 @@
-/* The early rules screen of the 73-9 game.   Run:  node --test tests/
+/* The early rules screen of the 73-9 game.   Run:  node --test tests/loading-739.test.js
    The rules paint while data.bin is still downloading. These fail if they get
    hidden behind the download again, or if an early banner tap starts a game. */
 "use strict";
