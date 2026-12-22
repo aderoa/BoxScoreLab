@@ -24,6 +24,8 @@ Standard library only.
 """
 import argparse, collections, csv, gzip, json, sys
 
+# The sheet writes 2026 rookies as PG/SG/SF/PF; bio.json and the games use G/F/C (or pairs).
+POS = {"PG": "G", "SG": "G", "SF": "F", "PF": "F"}
 SY = 20   # season END year column in data.bin rows (build_databin.py G["SY"])
 
 
@@ -81,7 +83,7 @@ def main():
             no_region.append(f"{name} ({place or 'no birthplace'})")
             continue
         draft = r.get("DRAFT", "")
-        add.append([name, birth_year(r.get("BIRTHDAY")), place, r.get("POS", ""), r.get("COLLEGE / TEAM", ""),
+        add.append([name, birth_year(r.get("BIRTHDAY")), place, POS.get(r.get("POS", ""), r.get("POS", "")), r.get("COLLEGE / TEAM", ""),
                     int(float(draft)) if draft else 0, r.get("PICK", ""), region[place], 0, 0, 0, 0])
 
     for row in add:

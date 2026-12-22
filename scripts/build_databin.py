@@ -162,6 +162,9 @@ def main():
     ap.add_argument("--repo", default="aderoa/nba-boxscores")
     ap.add_argument("--fallback-base", default=FALLBACK_BASE,
                     help="Second source for seasons the database repo lacks (same data/<END year>/ layout). '' = off.")
+    ap.add_argument("--extra-names", default=None,
+                    help="JSON {NBA name: HoopsHype name} for new players player_names.json does not have yet "
+                         "(player_names.json always wins).")
     ap.add_argument("--salaries-sheet", default=None,
                     help="CSV export of Sheet1 (PLAYER, TEAM, and a season-salary column). If given, regenerate salaries.json.")
     ap.add_argument("--salaries-out", default="salaries.json")
@@ -208,6 +211,11 @@ def main():
     pn  = fetch_json(base + "player_names.json")
     ctx = fetch_json(base + "player_names_context.json")
     log(f"name maps: {len(pn)} mappings, {len(ctx)} context overrides")
+    if args.extra_names:
+        with open(args.extra_names, encoding="utf-8") as f:
+            extra = {k: v for k, v in json.load(f).items() if pn.get(k, k) == k}
+        pn.update(extra)
+        log(f"extra names: {len(extra)} from {args.extra_names}")
 
     def hh_name(nb, yr, tm):
         k = f"{nb}|{yr}|{tm}"
