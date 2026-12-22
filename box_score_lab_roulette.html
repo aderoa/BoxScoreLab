@@ -3665,15 +3665,29 @@ function showSeriesIntentModal(act){
 window.__FEUD_CONTINUE__={};   // id -> live feud doc, so the banner's button can act without re-serializing HTML
 // v106: the banner is now on screen while data.bin is still loading. A tap that
 // early is remembered, and the boot runs it once the data is in (feudTapReady).
-let gameReady=false, earlyFeudTap=null;
+let gameReady=false, loadFailed=false, earlyFeudTap=null;
+// The tapped button says so, at the size it already had; any other gets its text back.
+function labelFeudTap(id){
+  document.querySelectorAll('.ch-continue').forEach(b=>{
+    const on=b.parentNode.id==='chInboxLine-'+id;
+    if(on&&!b._label){
+      b.style.width=b.getBoundingClientRect().width+'px';b.style.whiteSpace='nowrap';
+      b._label=b.textContent;b.textContent='Starts when loaded';
+    }else if(!on&&b._label){
+      b.textContent=b._label;b._label='';b.style.width='';
+    }
+  });
+}
 function feudTapReady(){
   gameReady=true;
   // Skip it if the player removed that series from the banner in the meantime.
   if(earlyFeudTap!==null&&document.getElementById('chInboxLine-'+earlyFeudTap))continueFeud(earlyFeudTap);
 }
 function continueFeud(id){
+  if(loadFailed)return;   // nothing to start, and the bar already shows the error
   if(!gameReady){
     earlyFeudTap=id;
+    labelFeudTap(id);
     document.querySelectorAll('.ch-continue').forEach(b=>{b.disabled=b.parentNode.id==='chInboxLine-'+id;});
     return;
   }
@@ -4330,6 +4344,7 @@ function afterFirstPaint(){
       feudTapReady();
     },350);
   }catch(err){
+    loadFailed=true;labelFeudTap(null);
     label.textContent="Load failed";
     text.textContent=String(err.message||err);
     console.error(err);

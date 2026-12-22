@@ -28,13 +28,16 @@ function banner(lines) {
   const src = html.match(/let gameReady=false[\s\S]*?\n}\nfunction continueFeud[\s\S]*?\n}\n/)[0];
   const started = [];
   const window = { __FEUD_CONTINUE__: { a: { n: 1, score: {} }, b: { n: 2, score: {} } } };
-  const buttons = lines.map(id => ({ disabled: false, parentNode: { id: "chInboxLine-" + id } }));
+  const buttons = lines.map(id => ({
+    disabled: false, textContent: "Draft your next five", style: {},
+    getBoundingClientRect: () => ({ width: 194 }), parentNode: { id: "chInboxLine-" + id },
+  }));
   const document = {
     querySelectorAll: () => buttons,
     getElementById: id => (buttons.some(b => b.parentNode.id === id) ? {} : null),
   };
   const api = new Function("window", "document", "_knownFeuds", "_saveActiveChallenge", "startGame",
-    src + "return {continueFeud,feudTapReady};")(window, document, () => [], () => {}, () => started.push(window.__CHALLENGE__.f.id));
+    src + "return {continueFeud,feudTapReady,fail(){loadFailed=true;labelFeudTap(null);}};")(window, document, () => [], () => {}, () => started.push(window.__CHALLENGE__.f.id));
   return { ...api, buttons, started };
 }
 
@@ -56,4 +59,18 @@ test("a series removed from the banner while loading does not start; later taps 
   assert.deepEqual(g.started, []);
   g.continueFeud("b");
   assert.deepEqual(g.started, ["b"]);
+});
+
+test("the tapped button says it will start; a failed load puts the text back", () => {
+  const g = banner(["a", "b"]);
+  const text = () => g.buttons.map(b => b.textContent);
+  g.continueFeud("a");
+  assert.deepEqual(text(), ["Starts when loaded", "Draft your next five"]);
+  g.continueFeud("b");
+  assert.deepEqual(text(), ["Draft your next five", "Starts when loaded"]);
+  g.fail();
+  g.continueFeud("a");
+  assert.deepEqual(text(), ["Draft your next five", "Draft your next five"]);
+  assert.deepEqual(g.started, []);
+  assert.match(html, /loadFailed=true;labelFeudTap\(null\);\s*label\.textContent="Load failed"/);
 });
