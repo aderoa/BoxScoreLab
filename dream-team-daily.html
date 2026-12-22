@@ -10,7 +10,7 @@
 <meta name="description" content="One seeded cup a day: the same 12-man roster, free agents and opponents for everyone. Beat today's cup card before your 3rd loss, then share your record.">
 <link rel="canonical" href="https://hoopsmatic.com/dream-team-game/daily">
 <meta property="og:url" content="https://hoopsmatic.com/dream-team-game/daily">
-<meta name="generator" content="make_daily.py from index.html e676fa453d7f">
+<meta name="generator" content="make_daily.py from index.html d7e2eb2c9d27">
 <!-- No og:/twitter: tags here on purpose. The Worker injects them for every
      hoopsmatic route from its own OG_META table, immediately before the closing head tag --
      so anything declared here is overridden by definition. Two competing sets
@@ -30,6 +30,18 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js" defer></script>
 <script src="https://hoopsmatic.com/hoopsmatic-games.js" data-hm-game="dreamteamdaily" data-hm-footer="auto" data-hm-cards="auto" defer></script>
+<!-- Early rules: the rules screen is plain markup in the page, so it paints
+     while data.bin is still downloading. Only the main game opts in. The Daily
+     (its own data-hm-game value) and the Studio recording view keep the
+     separate loading screen, as does a browser with scripts off. The script
+     tags carry an attribute because the Daily's tests count the bare ones. -->
+<script data-dt-early>
+(function(){
+  var g=document.querySelector("script[data-hm-game]");
+  if(g&&g.dataset.hmGame==="dreamteam"&&!/[?&]studio=1(&|$)/.test(location.search))
+    document.documentElement.classList.add("dt-early");
+})();
+</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 ::-webkit-scrollbar{height:6px;width:6px}
@@ -792,6 +804,19 @@ div.dt-board{margin:20px auto 4px;max-width:520px;text-align:left}
   background:#4a90e2;color:#fff;letter-spacing:.1em;border-radius:10px;
   box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .dt-again:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+/* While data.bin loads, the progress bar sits in DEAL THE POOL's box: same
+   classes, same (invisible) label, so the button that replaces it lands on
+   exactly the same spot. The mode tabs stay out until the data is in: neither
+   mode works without it, and on hoopsmatic.com the Worker hides them anyway,
+   but with a rule at the end of the page, so they would flash first. */
+.dt-early .mode-tabs,.dt-early #loadScreen,.dt-early #careerMode,.dt-early #emptyMsg{display:none}
+.dt-early #app,.dt-early #blitzMode{display:block!important}
+.dt-load{display:none}
+.dt-early .dt-load{display:block;position:relative;width:fit-content;background:#13132b;box-shadow:inset 0 0 0 1px #2a2a55;color:transparent;cursor:default}
+.dt-early .dt-load:active{transform:none}
+.dt-early .dt-load #progressWrap{position:absolute;inset:0;width:auto;padding:0 14px;display:flex;flex-direction:column;justify-content:center}
+.dt-early .dt-load #progressLabel{margin-bottom:10px}
+.dt-early .dt-load #progressText{color:#8888aa}
 /* Share sits ABOVE New Pool: the moment the result lands is when someone wants
    to post it, and New Pool wipes the thing they would be sharing. */
 .dt-endbtns{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px}
@@ -1082,6 +1107,9 @@ body.dt-board .hm-next, body.dt-board .hm-strip { display: none; }
   </div>
   <div class="app-footer">Anything wrong with the game? Email us at <a href="mailto:hoopsmatic@hoopsmatic.com">hoopsmatic@hoopsmatic.com</a><br>For any other inquiry, contact us at <a href="mailto:ads@hoopsmatic.com">ads@hoopsmatic.com</a></div>
 </div>
+<script data-dt-early>
+if(document.documentElement.classList.contains("dt-early"))document.body.classList.add("dt-plain");
+</script>
 <div id="app">
   <div class="header">
     <svg class="rings rings-sm" viewBox="0 0 220 100" aria-hidden="true"><g fill="none" stroke-width="7"><circle cx="45" cy="40" r="28" stroke="#0081C8"/><circle cx="110" cy="40" r="28" stroke="#000000"/><circle cx="175" cy="40" r="28" stroke="#EE334E"/><circle cx="77" cy="68" r="28" stroke="#FCB131"/><circle cx="143" cy="68" r="28" stroke="#00A651"/></g></svg>
@@ -1121,7 +1149,34 @@ body.dt-board .hm-next, body.dt-board .hm-strip { display: none; }
   </div>
 
   <!-- =========== BLITZ MODE =========== -->
-  <div id="blitzMode" style="display:none"></div>
+  <!-- What dtShowIntro() renders for a new player, with the progress bar's box
+       where the button goes. tests/loading.test.js fails if the two drift. -->
+  <div id="blitzMode" style="display:none"><div class="dt-intro">
+    <svg class="rings rings-sm" viewBox="0 0 220 100" aria-hidden="true"><g fill="none" stroke-width="7"><circle cx="45" cy="40" r="28" stroke="#0081C8"/><circle cx="110" cy="40" r="28" stroke="#000000"/><circle cx="175" cy="40" r="28" stroke="#EE334E"/><circle cx="77" cy="68" r="28" stroke="#FCB131"/><circle cx="143" cy="68" r="28" stroke="#00A651"/></g></svg>
+    <div class="dt-intro-title">BEAT THE 1992 <svg class="flag" viewBox="0 0 38 20" aria-hidden="true"><rect width="38" height="20" fill="#fff"/><g fill="#B22234"><rect y="0.000" width="38" height="1.538"/><rect y="3.077" width="38" height="1.538"/><rect y="6.154" width="38" height="1.538"/><rect y="9.231" width="38" height="1.538"/><rect y="12.308" width="38" height="1.538"/><rect y="15.385" width="38" height="1.538"/><rect y="18.462" width="38" height="1.538"/></g><rect width="15.2" height="10.77" fill="#3C3B6E"/><g fill="#fff"><circle cx="1.90" cy="1.60" r=".62"/><circle cx="4.35" cy="1.60" r=".62"/><circle cx="6.80" cy="1.60" r=".62"/><circle cx="9.25" cy="1.60" r=".62"/><circle cx="11.70" cy="1.60" r=".62"/><circle cx="14.15" cy="1.60" r=".62"/><circle cx="1.90" cy="4.00" r=".62"/><circle cx="4.35" cy="4.00" r=".62"/><circle cx="6.80" cy="4.00" r=".62"/><circle cx="9.25" cy="4.00" r=".62"/><circle cx="11.70" cy="4.00" r=".62"/><circle cx="14.15" cy="4.00" r=".62"/><circle cx="1.90" cy="6.40" r=".62"/><circle cx="4.35" cy="6.40" r=".62"/><circle cx="6.80" cy="6.40" r=".62"/><circle cx="9.25" cy="6.40" r=".62"/><circle cx="11.70" cy="6.40" r=".62"/><circle cx="14.15" cy="6.40" r=".62"/><circle cx="1.90" cy="8.80" r=".62"/><circle cx="4.35" cy="8.80" r=".62"/><circle cx="6.80" cy="8.80" r=".62"/><circle cx="9.25" cy="8.80" r=".62"/><circle cx="11.70" cy="8.80" r=".62"/><circle cx="14.15" cy="8.80" r=".62"/></g></svg> DREAM TEAM</div>
+    <div class="dt-intro-sub">Thirty unknown players. Sign twelve of them.</div>
+    <ol class="dt-rules">
+      <li>Thirty hidden candidates. You must sign <b>12</b> and cut the rest.</li>
+      <li>Only <b>5</b> of them are on the board. A new one appears each time you resolve a card.</li>
+      <li>A clue lands on a <b>random visible</b> card and reveals a <b>random</b> detail. You start with none.</li>
+      <li>Only <b>5</b> clues can be on the board at once. Signing or cutting a card clears its clues.</li>
+      <li>Signing or cutting reveals who they were &mdash; you learn from both.</li>
+      <li><b>30</b> cards, and that is the whole deck. All twelve award categories are
+          represented &mdash; MVP, Finals MVP, DPOY, Sixth Man, Rookie of the Year, Most Improved,
+          All-NBA, All-Star, All-Star MVP, Champion, Top-78, Top-75 &mdash; and a season award
+          always shows a season the player actually won it.</li>
+      <li>One extra <b>Top-78</b> is buried in the <b>last 5</b> cards. He is usually the
+          difference between winning and losing, and only deep cutting reaches him.</li>
+    </ol>
+    <div class="dt-b dt-again dt-load" id="dtLoad"><span aria-hidden="true">DEAL THE POOL</span></div>
+    <div class="dt-hint" style="margin-top:10px">Beating them is rare by design &mdash; roughly one deck in a hundred holds a twelve that can.</div>
+  </div></div>
+  <script data-dt-early>
+  if(document.documentElement.classList.contains("dt-early")){
+    // The loader finds its bar by id, so moving the element is all it takes.
+    document.getElementById("dtLoad").appendChild(document.getElementById("progressWrap"));
+  }
+  </script>
   <!-- =========== CAREER MODE =========== -->
   <div id="careerMode">
     <div class="career-bar">
@@ -1822,6 +1877,8 @@ async function parseDataBin(s){
     fill.style.width="100%";text.textContent="Done!";
     setTimeout(()=>{
       document.getElementById("loadScreen").style.display="none";
+      // End of the early rules screen: from here every panel is setMode()'s.
+      if(document.documentElement)document.documentElement.classList.remove("dt-early");
       document.getElementById("app").style.display="block";
       // Land on the Dream Team game. setMode() handles every panel's
       // display and paints the intro; Career still initialises lazily the
@@ -7036,15 +7093,6 @@ function closeWelcomeModal(){
   const m=document.getElementById("welcomeModal");
   if(m)m.style.display="none";
   try{localStorage.setItem(WELCOME_SEEN_KEY,"1")}catch(e){}
-}
-function maybeShowWelcomeOnFirstVisit(){
-  try{if(localStorage.getItem(WELCOME_SEEN_KEY))return}catch(e){}
-  setTimeout(showWelcomeModal,300);
-}
-if(document.readyState==="complete"||document.readyState==="interactive"){
-  setTimeout(maybeShowWelcomeOnFirstVisit,0);
-}else{
-  document.addEventListener("DOMContentLoaded",maybeShowWelcomeOnFirstVisit);
 }
 </script>
 
