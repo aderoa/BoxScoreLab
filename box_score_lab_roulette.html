@@ -34,6 +34,10 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js" defer></script>
 <script src="https://hoopsmatic.com/hoopsmatic-games.js" data-hm-game="g739" data-hm-footer="auto" data-hm-cards="auto" defer></script>
+<!-- v106: the rules screen is visible from the first paint. Links that change
+     the top of the page (?sq= shared squad, ?ch= challenge) keep it out of sight,
+     its space held, until the main script has drawn their part. -->
+<script>if(/[?&](sq|ch)=/.test(location.search))document.documentElement.classList.add('hm-hold');</script>
 <style>
 :root{
   --gold:#ffd700; --orange:#ff6b35; --green:#34d97a; --amber:#ffd24a; --red:#ff6666;
@@ -47,13 +51,20 @@ body{background:linear-gradient(160deg,#1a1a3e 0%,#0a0a1a 55%,#050510 100%);back
 @keyframes pop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
 
 /* ===== Load screen ===== */
-#loadScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90vh;text-align:center}
+/* v106: no separate screen any more. The bar lies over the Start button's row,
+   out of the flow, and the button is there all along (invisible, so it can't be
+   tapped or focused). Swapping them moves nothing. */
+.hm-hold #intro{visibility:hidden}
+#startRow{position:relative}
+#startRow.loading #startBtn{visibility:hidden}
+#loadBar{position:absolute;inset:0;display:none}
+#startRow.loading #loadBar{display:block}
 .logo-main{font-family:'Oswald',sans-serif;font-size:52px;font-weight:700;letter-spacing:6px;text-transform:uppercase;line-height:1.05;background:linear-gradient(135deg,#ff6b35 0%,#ffd700 50%,#ff6b35 100%);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s ease-in-out infinite}
 .subtitle{font-size:12px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin:10px 0 40px;font-family:'Oswald',sans-serif}
-#progressLabel{font-size:13px;color:var(--dim);margin-bottom:14px;font-family:'Oswald',sans-serif;letter-spacing:1px}
-.bar{width:min(420px,80vw);height:8px;background:#1c1c3a;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+#progressLabel{font-size:13px;line-height:16px;color:var(--dim);margin-bottom:6px;font-family:'Oswald',sans-serif;letter-spacing:1px}
+.bar{width:min(420px,80vw);height:8px;margin:0 auto;background:#1c1c3a;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--gold));transition:width .25s}
-#progressText{font-size:11px;color:#666688;margin-top:10px}
+#progressText{font-size:11px;line-height:14px;color:var(--dim);margin-top:6px}
 
 /* ===== Generic ===== */
 .hidden{display:none!important}
@@ -396,17 +407,8 @@ body{background:linear-gradient(160deg,#1a1a3e 0%,#0a0a1a 55%,#050510 100%);back
 <body>
 <div class="wrap">
 
-  <!-- LOAD -->
-  <div id="loadScreen">
-    <div class="logo-main">73-9</div>
-    <div class="subtitle">Beat the 2015-16 Warriors</div>
-    <div id="progressLabel">Loading game data...</div>
-    <div class="bar"><div id="progressFill"></div></div>
-    <div id="progressText">0.0 / ~11 MB</div>
-  </div>
-
-  <!-- INTRO -->
-  <div id="intro" class="hidden">
+  <!-- INTRO (visible while data.bin loads; the progress bar sits where Start will be) -->
+  <div id="intro">
     <div class="logo-main">73-9</div>
     <div class="subtitle">Build a five that beats the 2015-16 Warriors</div>
     <div class="budget-hero">Your bankroll<span class="big" id="introBudget">$100.0M</span></div>
@@ -418,7 +420,13 @@ body{background:linear-gradient(160deg,#1a1a3e 0%,#0a0a1a 55%,#050510 100%);back
       <div><span class="num">5</span>We simulate an <b>82-game season</b>, then show how often your five would <b>beat the 2015-16 Warriors</b> (plus the best squad you could've signed).</div>
     </div>
     <div class="fine" id="introFine"></div>
-    <div class="center" style="margin-top:26px"><button class="btn" id="startBtn">Start the wheel</button></div>
+    <div class="center loading" id="startRow" style="margin-top:26px"><button class="btn" id="startBtn">Start the wheel</button>
+      <div id="loadBar">
+        <div id="progressLabel">Loading game data...</div>
+        <div class="bar"><div id="progressFill"></div></div>
+        <div id="progressText">0.0 / ~11 MB</div>
+      </div>
+    </div>
   </div>
 
   <!-- GAME -->
@@ -898,7 +906,7 @@ let WAR2016=new Set();   // 2015-16 Warriors, removed from the draftable pool
 let teams=[[],[]], adjusted=[[],[]], teamNames=["YOUR SQUAD","OPPONENT"];
 
 // --- tunable game constants (easy to tweak / move to a config later) ---
-const BUILD      = "v104 · loading pass: layout shift + render-blocking fixes · 2026-10-24";
+const BUILD      = "v106 · rules screen shows while data.bin loads · 2026-12-22";
 // Where a shared squad link points. This must be a page that serves THIS game's
 // HTML (it reads the ?sq= payload client-side). Until hoopsmatic.com/73-9 serves
 // this file, shared links will 404 — change this one line back to the GitHub Pages
@@ -3655,7 +3663,34 @@ function showSeriesIntentModal(act){
 }
 // ---- mailbox check: on load, surface series updates and offer the next game ----
 window.__FEUD_CONTINUE__={};   // id -> live feud doc, so the banner's button can act without re-serializing HTML
+// v106: the banner is now on screen while data.bin is still loading. A tap that
+// early is remembered, and the boot runs it once the data is in (feudTapReady).
+let gameReady=false, loadFailed=false, earlyFeudTap=null;
+// The tapped button says so, at the size it already had; any other gets its text back.
+function labelFeudTap(id){
+  document.querySelectorAll('.ch-continue').forEach(b=>{
+    const on=b.parentNode.id==='chInboxLine-'+id;
+    if(on&&!b._label){
+      b.style.width=b.getBoundingClientRect().width+'px';b.style.whiteSpace='nowrap';
+      b._label=b.textContent;b.textContent='Starts when loaded';
+    }else if(!on&&b._label){
+      b.textContent=b._label;b._label='';b.style.width='';
+    }
+  });
+}
+function feudTapReady(){
+  gameReady=true;
+  // Skip it if the player removed that series from the banner in the meantime.
+  if(earlyFeudTap!==null&&document.getElementById('chInboxLine-'+earlyFeudTap))continueFeud(earlyFeudTap);
+}
 function continueFeud(id){
+  if(loadFailed)return;   // nothing to start, and the bar already shows the error
+  if(!gameReady){
+    earlyFeudTap=id;
+    labelFeudTap(id);
+    document.querySelectorAll('.ch-continue').forEach(b=>{b.disabled=b.parentNode.id==='chInboxLine-'+id;});
+    return;
+  }
   const live=window.__FEUD_CONTINUE__[id];
   const known=_knownFeuds().find(x=>x.id===id);
   if(!live&&!known)return;
@@ -3995,7 +4030,6 @@ const SHARED_PAYLOAD=(function(){
 })();
 function renderSharedView(d){
   if(!d||!Array.isArray(d.p))return;
-  try{const ls=$("loadScreen");if(ls)ls.style.display="none";}catch(e){}
   ["intro","game"].forEach(id=>{const el=$(id);if(el)el.classList.add("hidden");});
   const wp=escapeHtmlS(d.wp||'');
   const rows=d.p.map(p=>(
@@ -4057,6 +4091,7 @@ if(CH_PAYLOAD&&Array.isArray(CH_PAYLOAD.p)&&!window.__SHARED__){
   // Then quietly check whether any feud you're part of has moved since you last saw it.
   try{ checkFeudInbox(); }catch(e){}
 }
+document.documentElement.classList.remove('hm-hold');   // v106: squad view or challenge banner is in place
 
 /* ============================================================
    REPEAT-VISIT CACHE — the parsed data.bin (post-decompress, post-JSON.parse)
@@ -4303,12 +4338,13 @@ function afterFirstPaint(){
 
     fill.style.width="100%";text.textContent="Done!";
     setTimeout(()=>{
-      $("loadScreen").style.display="none";
       $("introBudget").textContent=fmtM(BUDGET);
-      $("intro").classList.remove("hidden");
       $("startBtn").onclick=startGame;
+      $("startRow").classList.remove("loading");
+      feudTapReady();
     },350);
   }catch(err){
+    loadFailed=true;labelFeudTap(null);
     label.textContent="Load failed";
     text.textContent=String(err.message||err);
     console.error(err);
