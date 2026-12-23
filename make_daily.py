@@ -18,6 +18,8 @@ WHY GENERATED AND NOT FORKED
 WHAT IT CHANGES IN THE COPY (never in index.html)
   head     title, description, canonical, og:url for /dream-team-game/daily
   games    hoopsmatic-games.js gets data-hm-game="dreamteamdaily"
+  start    the board from which Philadelphia's "76ers" games count: set once,
+           kept on every later run (daily/layer.js says why)
   layer    CSS appended to the head, the layer script appended to the body
 
 SAFETY
@@ -27,10 +29,12 @@ SAFETY
   layer re-points is missing from index.html, so a rename in the game
   breaks the build instead of quietly breaking the daily.
 """
+import datetime
 import hashlib
 import os
 import re
 import sys
+from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_IN = "index.html"
@@ -67,6 +71,26 @@ def fail(msg):
     sys.exit(1)
 
 
+# The date in daily/layer.js from which the daily counts Philadelphia's "76ers"
+# games (see the note there).
+STAMP = 'var PHI_76ERS_FROM = "%s";'
+STAMP_UNSET = STAMP % "SET-BY-MAKE-DAILY"
+
+
+def phi_76ers_from(out):
+    """The date already in the published page, or tomorrow's in New York.
+
+    Tomorrow's board opens at 9 AM ET, so today's and every earlier one are
+    never touched, whatever time this runs."""
+    if os.path.exists(out):
+        with open(out, "r", encoding="utf-8") as f:
+            m = re.search(re.escape(STAMP).replace("%s", r"(\d{4}-\d\d-\d\d)"), f.read())
+        if m:
+            return m.group(1)
+    today = datetime.datetime.now(ZoneInfo("America/New_York")).date()
+    return (today + datetime.timedelta(days=1)).isoformat()
+
+
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, DEFAULT_IN)
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, DEFAULT_OUT)
@@ -81,6 +105,13 @@ def main():
         for bad in FORBIDDEN:
             if bad.lower() in text.lower():
                 fail("%s contains the literal %r -- the Worker would inject there" % (name, bad))
+
+    if js.count(STAMP_UNSET) != 1:
+        fail("daily/layer.js no longer has the line " + STAMP_UNSET)
+    if not re.search(r"^const NBA_FRANCHISES=", html, re.M):
+        fail("index.html no longer has a top-level NBA_FRANCHISES -- update daily/layer.js")
+    start = phi_76ers_from(out)
+    js = js.replace(STAMP_UNSET, STAMP % start)
 
     for fn in REQUIRED_FUNCS:
         if not re.search(r"^(async )?function %s\(" % re.escape(fn), html, re.M):
@@ -127,6 +158,7 @@ def main():
 
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
+    print("Philadelphia's 76ers games count from the board of %s" % start)
     print("wrote %s (%d bytes) from %s [%s]" % (out, len(html.encode("utf-8")), src, digest))
 
 

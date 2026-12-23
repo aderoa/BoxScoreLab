@@ -133,3 +133,31 @@ test("a reload resumes the run; the main game's keys are never touched", { timeo
   assert.equal(Object.keys(stats.days).length, 1);
   assert.equal(stats.days["2026-11-30"].done, true);
 });
+
+/* Philadelphia is "Sixers" in data.bin up to 2023-24 and "76ers" after that.
+   The daily counts the second name only from the date make_daily.py wrote. */
+const FROM = (fs.readFileSync(PAGE, "utf8").match(/var PHI_76ERS_FROM = "(\d{4}-\d\d-\d\d)";/) || [])[1];
+const noonish = day => core.boardStart(day) + 3 * 3600000;
+const phiGames = h => JSON.parse(h.get(`JSON.stringify((() => {
+  let old = 0, recent = 0, missed = 0; const who = new Set();
+  for (const n of playerNames) for (const g of (playerIndex[n] || [])) {
+    if (!isPlayableGame(g)) continue;
+    const phi = gameMatchesFranchise(g, "PHI"), t = String(TEAMS[g[G.TM]] || "").trim();
+    if (t === "76ers") { who.add(n); if (phi) recent++; else missed++; }
+    else if (phi) old++;
+  }
+  const inPool = new Set(cupCandidates("franchise", "PHI"));
+  return { old, recent, missed, players: who.size, inPool: [...who].filter(n => inPool.has(n)).length };
+})())`));
+
+test("the daily leaves boards before the start date alone and counts 76ers from it", { timeout: 600000 }, async () => {
+  assert.ok(FROM, "make_daily.py wrote a start date");
+  const before = phiGames(await boot(noonish(core.addDays(FROM, -1))));
+  const after = phiGames(await boot(noonish(FROM)));
+  assert.ok(after.players >= 51);
+  assert.equal(before.recent, 0);
+  assert.ok(before.inPool < before.players);
+  assert.equal(after.missed, 0);
+  assert.equal(after.inPool, after.players);
+  assert.equal(after.old, before.old);
+});
