@@ -23,10 +23,22 @@ USAGE
       --out       data.bin                  (output; default ./data.bin)
       --recent-from 2025                     (first END-year to pull fresh; default 2025)
       --repo aderoa/nba-boxscores            (database repo)
+      --fallback-base URL                    (second source, used ONLY for a season the
+                                              database repo does not have; see below)
 
   To (re)build the frozen history blob from an existing full data.bin, run with
   --freeze-history <existing data.bin>  which writes data_history.bin containing
   only seasons <= HISTORY_THROUGH, then exits.
+
+SECOND SOURCE (2026-27 on)
+  nba-boxscores has no 2026-27 files (its updater can no longer reach stats.nba.com
+  from Actions). For any season the database repo answers 404 for, the same files are
+  read from --fallback-base: the nightly export at
+  https://jsierrahoopshype.github.io/nba-stat-streaks/exports/nba-boxscores/data/
+  (same layout data/<END year>/boxscores.ndjson, same row format, NBA.com ids; Ball
+  Don't Lie box scores, regular season only, NBA Cup final excluded). The database
+  repo always wins: once it has a season, the fallback is no longer read for it.
+  --fallback-base "" turns the second source off.
 
 NOTES
   - Run from anywhere; it fetches the database over HTTPS (raw.githubusercontent.com).
@@ -53,6 +65,7 @@ ABBR_NICK = {
  "POR":"Trail Blazers","SAC":"Kings","SAS":"Spurs","TOR":"Raptors","UTA":"Jazz","WAS":"Wizards"}
 
 RAW = "https://raw.githubusercontent.com/{repo}/main/data/"
+FALLBACK_BASE = "https://jsierrahoopshype.github.io/nba-stat-streaks/exports/nba-boxscores/data/"
 
 def log(*a): print("[build_databin]", *a, flush=True)
 
@@ -147,6 +160,11 @@ def main():
     ap.add_argument("--out", default="data.bin")
     ap.add_argument("--recent-from", type=int, default=HISTORY_THROUGH + 1)
     ap.add_argument("--repo", default="aderoa/nba-boxscores")
+    ap.add_argument("--fallback-base", default=FALLBACK_BASE,
+                    help="Second source for seasons the database repo lacks (same data/<END year>/ layout). '' = off.")
+    ap.add_argument("--extra-names", default=None,
+                    help="JSON {NBA name: HoopsHype name} for new players player_names.json does not have yet "
+                         "(player_names.json always wins).")
     ap.add_argument("--salaries-sheet", default=None,
                     help="CSV export of Sheet1 (PLAYER, TEAM, and a season-salary column). If given, regenerate salaries.json.")
     ap.add_argument("--salaries-out", default="salaries.json")
@@ -155,7 +173,8 @@ def main():
     ap.add_argument("--salary-col-header", default="2026",
                     help="Header of the salary column to read (Sheet1 col D = '2026' = the 2025-26 salary).")
     ap.add_argument("--season-cap", type=int, default=154647000,
-                    help="Salary cap for --salary-season (used for cap%% + cap_by_sy).")
+                    help="Salary cap for --salary-season (used for cap%% + cap_by_sy). "
+                         "0 = not known yet: salaries.json is left exactly as it is.")
     ap.add_argument("--freeze-history", default=None,
                     help="Build data_history.bin (seasons <= HISTORY_THROUGH) from this full data.bin, then exit.")
     args = ap.parse_args()
@@ -192,6 +211,11 @@ def main():
     pn  = fetch_json(base + "player_names.json")
     ctx = fetch_json(base + "player_names_context.json")
     log(f"name maps: {len(pn)} mappings, {len(ctx)} context overrides")
+    if args.extra_names:
+        with open(args.extra_names, encoding="utf-8") as f:
+            extra = {k: v for k, v in json.load(f).items() if pn.get(k, k) == k}
+        pn.update(extra)
+        log(f"extra names: {len(extra)} from {args.extra_names}")
 
     def hh_name(nb, yr, tm):
         k = f"{nb}|{yr}|{tm}"
@@ -209,10 +233,15 @@ def main():
     yr = args.recent_from
     while True:
         lines = fetch_lines(f"{base}{yr}/boxscores.ndjson")
+        src = args.repo
+        if lines is None and args.fallback_base:
+            # Only for a season the database repo does not have at all.
+            lines = fetch_lines(f"{args.fallback_base.rstrip('/')}/{yr}/boxscores.ndjson")
+            src = "fallback " + args.fallback_base
         if lines is None:
             log(f"season {yr}: not present — stopping")
             break
-        log(f"season {yr}: {len(lines)} game-rows")
+        log(f"season {yr}: {len(lines)} game-rows ({src})")
         for l in lines:
             r = json.loads(l)
             nb = r.get("name"); tm = r.get("team"); op = r.get("opp"); sy = r.get("sy", yr)
@@ -259,7 +288,10 @@ def main():
     log(f"position sources: {dict(src)}")
 
     # --- salaries (optional): regenerate from Sheet1 so the wheel's eligibility stays current ---
-    if args.salaries_sheet:
+    if args.salaries_sheet and args.season_cap <= 0:
+        log(f"salaries: --season-cap not set for {args.salary_season} (placeholder 0) — "
+            f"salaries.json left unchanged; set the official cap in the workflow to regenerate it")
+    elif args.salaries_sheet:
         sal_url = RAW.format(repo="aderoa/BoxScoreLab") + "salaries.json"  # current file to merge into
         # but the salaries file lives in THIS repo, not nba-boxscores; fetch from the run's checkout if present
         local_sal = args.salaries_out
@@ -276,6 +308,12 @@ def main():
         hdr = [h.strip() for h in rows[0]]; up=[h.upper() for h in hdr]
         ci = up.index("PLAYER") if "PLAYER" in up else 0
         ct = up.index("TEAM") if "TEAM" in up else 2
+        if args.salary_col_header not in hdr:
+            # Used to fall back to column D silently, which after a season bump would
+            # read last season's money as this season's. Refuse instead.
+            log(f"ERROR: salary column '{args.salary_col_header}' not in {args.salaries_sheet} "
+                f"(headers: {[h for h in hdr if h][:12]}...); salaries.json left unchanged")
+            rows = []
         cs = hdr.index(args.salary_col_header) if args.salary_col_header in hdr else 3
         blob_names=set(D.keys()); new=[]; skip_t=set(); nos=0; nib=0
         for r in rows[1:]:
@@ -287,12 +325,15 @@ def main():
             if not ab: skip_t.add(tm); continue
             if nm not in blob_names: nib+=1; continue
             new.append([nm, args.salary_season, sl, round(sl/args.season_cap*100,2), ab])
-        existing["entries"]=[e for e in existing.get("entries",[]) if not (len(e)>1 and e[1]==args.salary_season)]
-        existing["entries"].extend(new)
-        existing.setdefault("cap_by_sy",{})[str(args.salary_season)]=args.season_cap
-        with open(args.salaries_out,"w") as f:
-            import json as _j; _j.dump(existing,f,separators=(",",":"))
-        log(f"salaries: wrote {args.salaries_out} (+{len(new)} for {args.salary_season}, skipped {nos} no-salary / {nib} not-in-boxscores, unmapped teams: {sorted(skip_t) or 'none'})")
+        if not rows:
+            pass                       # header missing: nothing written (see the error above)
+        else:
+            existing["entries"]=[e for e in existing.get("entries",[]) if not (len(e)>1 and e[1]==args.salary_season)]
+            existing["entries"].extend(new)
+            existing.setdefault("cap_by_sy",{})[str(args.salary_season)]=args.season_cap
+            with open(args.salaries_out,"w") as f:
+                import json as _j; _j.dump(existing,f,separators=(",",":"))
+            log(f"salaries: wrote {args.salaries_out} (+{len(new)} for {args.salary_season}, skipped {nos} no-salary / {nib} not-in-boxscores, unmapped teams: {sorted(skip_t) or 'none'})")
 
     # --- pack ---
     n = save_blob({"t": T, "p": P, "d": D}, args.out)

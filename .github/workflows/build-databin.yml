@@ -18,23 +18,50 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      # 2026-27: box scores for any season nba-boxscores lacks come from the nightly
+      # export in jsierrahoopshype/nba-stat-streaks (--fallback-base, the default; see
+      # README_databin.md). Salaries move to 2026-27: entries for 2026 are rebuilt from the
+      # sheet's "2027" column; 2025-26 (and earlier) entries in salaries.json are kept.
+      #
+      #   SEASON_CAP_2026: the official 2026-27 salary cap, in dollars (from Alberto).
+      #   salaries_sheet_2026-27.csv: PLAYER, TEAM and "2027" from the "Future Salaries" tab
+      #     of Database Light. Re-export it when contracts change (see README_databin.md).
       - name: Build data.bin + salaries.json
+        env:
+          SEASON_CAP_2026: "164961000"   # official 2026-27 salary cap
         run: |
           python scripts/build_databin.py \
             --history data_history.bin \
             --positions positions.csv \
-            --salaries-sheet salaries_sheet.csv \
+            --extra-names player_names_new.json \
+            --salaries-sheet salaries_sheet_2026-27.csv \
             --salaries-out salaries.json \
-            --salary-season 2025 \
-            --salary-col-header "2026" \
-            --season-cap 154647000 \
+            --salary-season 2026 \
+            --salary-col-header "2027" \
+            --season-cap "$SEASON_CAP_2026" \
             --recent-from 2025 \
             --out data.bin
+      # Star status for 2026-27 is OFF until the real awards are announced. To switch it on,
+      # change "2026" to "2027" on the HONORS_THROUGH line (see README_databin.md).
+      - name: Season honours (off until HONORS_THROUGH is raised)
+        continue-on-error: true   # an unreachable sheet must not block the data.bin rebuild
+        env:
+          HONORS_THROUGH: "2026"
+        run: python scripts/add_season_honors.py --through "$HONORS_THROUGH" --write
       - name: Commit if changed
         run: |
           git config user.name  "databin-bot"
           git config user.email "databin-bot@users.noreplace.github.com"
-          git add data.bin salaries.json
+          git add data.bin salaries.json bio.json accolades.json
+          # Key-leak guard: stop before committing if anything staged looks like a credential.
+          # Prints the file name only, never the match.
+          keys='AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40}|sk-[0-9A-Za-z_-]{20}|xai-[0-9A-Za-z]{20}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10}|-----BEGIN [A-Z ]*PRIVATE KEY'
+          for f in $(git diff --cached --name-only); do
+            # zcat -f reads gzip (data.bin) and plain text alike
+            if [ "$(zcat -f "$f" | grep -cE -e "$keys")" != "0" ]; then
+              echo "::error::possible API key in $f - nothing committed"; exit 1
+            fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "chore: rebuild data.bin + salaries ($(date -u +%Y-%m-%d))"
             git push
