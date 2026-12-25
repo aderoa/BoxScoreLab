@@ -158,6 +158,18 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
   function cupName() { return W.cupTitle ? W.cupTitle(CUP) : CUP; }
   function levelName() { return C.LEVEL_LABEL[LEVEL]; }
 
+  /* data.bin calls Philadelphia "76ers" from 2024-25 on. The game counts those
+     games; the daily does so from this board on, because every draw of a board
+     depends on who is in the pools. Earlier boards keep the draw they had.
+     make_daily.py writes the date the first time it builds with this line (the
+     next day in New York) and keeps it from then on. */
+  var PHI_76ERS_FROM = "SET-BY-MAKE-DAILY";
+  if (!(TODAY >= PHI_76ERS_FROM)) {
+    NBA_FRANCHISES.forEach(function (f) {
+      if (f.abbr === "PHI") f.alts = f.alts.filter(function (n) { return n !== "76ers"; });
+    });
+  }
+
   /* ---- seeded engine calls --------------------------------------------- */
   var streamOn = false;
   function seeded(label, fn, self, args) {
@@ -574,7 +586,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
   }
 
   /* ---- boot -------------------------------------------------------------- */
-  W.DTD = { core: C, today: TODAY, cup: CUP, level: LEVEL, targets: TARGETS, maxLosses: MAX_L };
+  W.DTD = { core: C, today: TODAY, cup: CUP, level: LEVEL, targets: TARGETS, maxLosses: MAX_L, phi76ersFrom: PHI_76ERS_FROM };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildChrome);
   else buildChrome();
 })();
