@@ -10,7 +10,7 @@
 <meta name="description" content="One seeded cup a day: the same 12-man roster, free agents and opponents for everyone. Beat today's cup card before your 3rd loss, then share your record.">
 <link rel="canonical" href="https://hoopsmatic.com/dream-team-game/daily">
 <meta property="og:url" content="https://hoopsmatic.com/dream-team-game/daily">
-<meta name="generator" content="make_daily.py from index.html d7e2eb2c9d27">
+<meta name="generator" content="make_daily.py from index.html 574bfb5381b6">
 <!-- No og:/twitter: tags here on purpose. The Worker injects them for every
      hoopsmatic route from its own OG_META table, immediately before the closing head tag --
      so anything declared here is overridden by definition. Two competing sets
@@ -2781,7 +2781,7 @@ const NBA_FRANCHISES=[
   {abbr:"OKC",name:"Oklahoma City Thunder",alts:["Thunder"]},
   {abbr:"SEA",name:"Seattle SuperSonics",alts:[{name:"SuperSonics",yearMax:2008}]},
   {abbr:"ORL",name:"Orlando Magic",alts:["Magic"]},
-  {abbr:"PHI",name:"Philadelphia 76ers",alts:["Sixers","Nationals"]},
+  {abbr:"PHI",name:"Philadelphia 76ers",alts:["Sixers","76ers","Nationals"]},
   {abbr:"PHX",name:"Phoenix Suns",alts:["Suns"]},
   {abbr:"POR",name:"Portland Trail Blazers",alts:["Trail Blazers"]},
   {abbr:"SAC",name:"Sacramento Kings",alts:["Kings","Royals"]},
@@ -7272,6 +7272,18 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
   function cupName() { return W.cupTitle ? W.cupTitle(CUP) : CUP; }
   function levelName() { return C.LEVEL_LABEL[LEVEL]; }
 
+  /* data.bin calls Philadelphia "76ers" from 2024-25 on. The game counts those
+     games; the daily does so from this board on, because every draw of a board
+     depends on who is in the pools. Earlier boards keep the draw they had.
+     make_daily.py writes the date the first time it builds with this line (the
+     next day in New York) and keeps it from then on. */
+  var PHI_76ERS_FROM = "2026-12-26";
+  if (!(TODAY >= PHI_76ERS_FROM)) {
+    NBA_FRANCHISES.forEach(function (f) {
+      if (f.abbr === "PHI") f.alts = f.alts.filter(function (n) { return n !== "76ers"; });
+    });
+  }
+
   /* ---- seeded engine calls --------------------------------------------- */
   var streamOn = false;
   function seeded(label, fn, self, args) {
@@ -7688,7 +7700,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
   }
 
   /* ---- boot -------------------------------------------------------------- */
-  W.DTD = { core: C, today: TODAY, cup: CUP, level: LEVEL, targets: TARGETS, maxLosses: MAX_L };
+  W.DTD = { core: C, today: TODAY, cup: CUP, level: LEVEL, targets: TARGETS, maxLosses: MAX_L, phi76ersFrom: PHI_76ERS_FROM };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildChrome);
   else buildChrome();
 })();
