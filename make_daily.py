@@ -31,6 +31,7 @@ SAFETY
 """
 import datetime
 import hashlib
+import json
 import os
 import re
 import sys
@@ -75,20 +76,50 @@ def fail(msg):
 # games (see the note there).
 STAMP = 'var PHI_76ERS_FROM = "%s";'
 STAMP_UNSET = STAMP % "SET-BY-MAKE-DAILY"
+# The date from which the daily leaves the running season out, same idea.
+STEADY = 'var STEADY_FROM = "%s";'
+STEADY_UNSET = STEADY % "SET-BY-MAKE-DAILY"
+# The honours the daily uses: bio.json's four columns, counted from the awards
+# through this season END year only, so a later award never moves a board.
+HONOURS_UNSET = "var HONOURS = {/*SET-BY-MAKE-DAILY*/};"
+FROZEN_HONOURS_TO = 2026
 
 
-def phi_76ers_from(out):
+def start_date(out, stamp):
     """The date already in the published page, or tomorrow's in New York.
 
     Tomorrow's board opens at 9 AM ET, so today's and every earlier one are
     never touched, whatever time this runs."""
     if os.path.exists(out):
         with open(out, "r", encoding="utf-8") as f:
-            m = re.search(re.escape(STAMP).replace("%s", r"(\d{4}-\d\d-\d\d)"), f.read())
+            m = re.search(re.escape(stamp).replace("%s", r"(\d{4}-\d\d-\d\d)"), f.read())
         if m:
             return m.group(1)
     today = datetime.datetime.now(ZoneInfo("America/New_York")).date()
     return (today + datetime.timedelta(days=1)).isoformat()
+
+
+def honours():
+    """{player: [flags, All-NBA 1st, All-NBA 2nd, All-Star]}, as in bio.json."""
+    with open(os.path.join(HERE, "bio.json"), encoding="utf-8") as f:
+        bio = json.load(f)
+    with open(os.path.join(HERE, "accolades.json"), encoding="utf-8") as f:
+        acc = json.load(f)
+    out = {}
+    for r in bio:
+        c = [x for y, codes in acc.get(r[0], {}).items() if int(y) <= FROZEN_HONOURS_TO for x in codes]
+        # flags: 1 Top-78 (only bio.json has it), 2 MVP, 4 All-NBA, 8 All-Star;
+        # a higher tier implies the lower ones
+        fl = (r[8] & 1) | (2 if "mvp" in c else 0)
+        if fl or any(x.startswith("anba") for x in c):
+            fl |= 4
+        if fl or "allstar" in c:
+            fl |= 8
+        if fl:
+            out[r[0]] = [fl, c.count("anba1"), c.count("anba2"), c.count("allstar")]
+    if len(out) < 400:
+        fail("only %d players with honours in bio.json / accolades.json" % len(out))
+    return json.dumps(out, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
 
 
 def main():
@@ -106,12 +137,15 @@ def main():
             if bad.lower() in text.lower():
                 fail("%s contains the literal %r -- the Worker would inject there" % (name, bad))
 
-    if js.count(STAMP_UNSET) != 1:
-        fail("daily/layer.js no longer has the line " + STAMP_UNSET)
+    for line in (STAMP_UNSET, STEADY_UNSET, HONOURS_UNSET):
+        if js.count(line) != 1:
+            fail("daily/layer.js no longer has the line " + line)
     if not re.search(r"^const NBA_FRANCHISES=", html, re.M):
         fail("index.html no longer has a top-level NBA_FRANCHISES -- update daily/layer.js")
-    start = phi_76ers_from(out)
-    js = js.replace(STAMP_UNSET, STAMP % start)
+    start = start_date(out, STAMP)
+    steady = start_date(out, STEADY)
+    js = js.replace(STAMP_UNSET, STAMP % start).replace(STEADY_UNSET, STEADY % steady)
+    js = js.replace(HONOURS_UNSET, "var HONOURS = %s;" % honours())
 
     for fn in REQUIRED_FUNCS:
         if not re.search(r"^(async )?function %s\(" % re.escape(fn), html, re.M):
@@ -159,6 +193,7 @@ def main():
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
     print("Philadelphia's 76ers games count from the board of %s" % start)
+    print("the running season is left out from the board of %s" % steady)
     print("wrote %s (%d bytes) from %s [%s]" % (out, len(html.encode("utf-8")), src, digest))
 
 

@@ -65,24 +65,28 @@ const fakePako = {
   inflate(u8) { return zlib.unzipSync(Buffer.from(u8)).toString(); },
 };
 
-function fakeFetch(url) {
+function fakeFetch(url, over) {
   files();
+  const DATA = (over && over.data) || DATA_BYTES, BIO = (over && over.bio) || BIO_TEXT;
   const u = String(url);
   if (u.endsWith("data.bin")) {
     let sent = false;
     return Promise.resolve({
       ok: true, status: 200,
-      headers: { get: () => String(DATA_BYTES.length) },
-      body: { getReader: () => ({ read: () => Promise.resolve(sent ? { done: true } : (sent = true, { done: false, value: new Uint8Array(DATA_BYTES) })) }) },
+      headers: { get: () => String(DATA.length) },
+      body: { getReader: () => ({ read: () => Promise.resolve(sent ? { done: true } : (sent = true, { done: false, value: new Uint8Array(DATA) })) }) },
     });
   }
-  if (u.endsWith("bio.json")) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(BIO_TEXT)) });
+  if (u.endsWith("bio.json")) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(BIO)) });
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
 }
 
-/* Boots the page for a given instant and resolves once today's run exists. */
-async function boot(nowMs, storage) {
-  const html = fs.readFileSync(PAGE, "utf8");
+/* Boots the page for a given instant and resolves once today's run exists.
+   over: { data, bio } stand in for data.bin / bio.json, and steadyFrom for the
+   date make_daily.py wrote, so past boards can be tried under today's rules. */
+async function boot(nowMs, storage, over) {
+  let html = fs.readFileSync(PAGE, "utf8");
+  if (over && over.steadyFrom) html = html.replace(/var STEADY_FROM = "[^"]*";/, `var STEADY_FROM = "${over.steadyFrom}";`);
   const scripts = inlineScripts(html);
   const ls = storage || new Map();
   const timers = new Set();
@@ -91,7 +95,7 @@ async function boot(nowMs, storage) {
     document: makeDocument(), navigator: { userAgent: "node" },
     location: { search: "", href: "http://localhost/dream-team-daily.html", hostname: "localhost" },
     localStorage: { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: k => ls.delete(k) },
-    fetch: fakeFetch, pako: fakePako, performance: { now: () => Date.now() },
+    fetch: u => fakeFetch(u, over), pako: fakePako, performance: { now: () => Date.now() },
     setTimeout: (f, ms) => { const t = setTimeout(f, Math.min(ms || 0, 5)); timers.add(t); return t; },
     clearTimeout, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: f => setTimeout(f, 0),
