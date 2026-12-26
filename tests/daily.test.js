@@ -161,3 +161,20 @@ test("the daily leaves boards before the start date alone and counts 76ers from 
   assert.equal(after.inPool, after.players);
   assert.equal(after.old, before.old);
 });
+
+test("the daily has no 2026-27 rated cards, and every older rating is as in index.html", { timeout: 600000 }, async () => {
+  const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const seasons = JSON.parse(src.match(/const GR_SEASONS=(\[.*?\]);/)[1]);
+  const full = JSON.parse(src.match(/const GR_DATA=(\{.*\});?\n/)[1]);
+  const at = seasons.indexOf("2026-27");
+  assert.ok(at > 0);
+  const want = {};
+  for (const n in full) {
+    const kept = full[n].split(",").filter(b => +b.split(":")[0] !== at);
+    if (kept.length) want[n] = kept.join(",");
+  }
+  assert.notDeepEqual(want, full, "index.html has 2026-27 cards");
+  const h = await boot(MON);
+  assert.deepEqual(JSON.parse(h.get("JSON.stringify(GR_DATA)")), want);
+  assert.equal(h.get('Object.keys(GR_DATA).filter(n => dtSeasonsOf(n).some(e => e.season === "2026-27")).length'), 0);
+});
