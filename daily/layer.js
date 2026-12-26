@@ -183,6 +183,60 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
     });
   }
 
+  /* A REBUILD OF data.bin NEVER CHANGES A BOARD
+     The rebuild lands hours after the board opens at 9 AM ET, and its rows carry
+     no game date, so "only games from before today" cannot be told apart. The
+     daily leaves the running season (HOLD_SEASON, and any later one) out
+     completely instead: those games, players with no others, and what the
+     rebuild derives from them:
+       honours    bio.json's four honour columns come from the copy below, which
+                  make_daily.py writes from the awards through FROZEN_HONOURS_TO
+       positions  the rebuild guesses one from the stats of a recent player who
+                  is not in positions.csv; the ones with too few games to use
+                  their bio.json position get it guessed here, from kept games
+     salaries.json, accolades.json and positions.json are not read by this page.
+     Starts with STEADY_FROM, written by make_daily.py like the date above, so a
+     board that is already open keeps its draw. */
+  var STEADY_FROM = "SET-BY-MAKE-DAILY";
+  var HONOURS = {/*SET-BY-MAKE-DAILY*/};
+  var settled = false;
+  function settle() {
+    if (settled || !playerNames.length) return;
+    settled = true;
+    if (!HOLD_SEASON || !(TODAY >= STEADY_FROM)) return;
+    var firstHeld = +HOLD_SEASON.slice(0, 4) + 1;       // rows carry the END year
+    var MIN_GAMES = 20;                                  // the loader's bar for a bio.json row
+    var FROZEN_TO = 2024;                                // data_history.bin: never rebuilt
+    playerNames.forEach(function (n) {
+      var kept = playerIndex[n].filter(function (g) { return g[G.SY] < firstHeld; });
+      if (!kept.length) { delete playerIndex[n]; return; }
+      playerIndex[n] = kept;
+      if (kept.length < MIN_GAMES && kept.every(function (g) { return g[G.SY] > FROZEN_TO; })) {
+        var ps = POS.indexOf(guessPos(kept));
+        kept.forEach(function (g) { g[G.PS] = ps; });
+      }
+    });
+    playerNames = Object.keys(playerIndex).sort();
+    bioData = bioData.filter(function (r) { return playerIndex[r[0]] && playerIndex[r[0]].length >= MIN_GAMES; });
+    Object.keys(bioByName).forEach(function (n) { delete bioByName[n]; });
+    bioData.forEach(function (r, i) {
+      bioByName[r[0]] = i;
+      var h = HONOURS[r[0]] || [0, 0, 0, 0];
+      for (var k = 0; k < 4; k++) r[8 + k] = h[k];
+    });
+  }
+  /* infer_pos() of scripts/build_databin.py */
+  function guessPos(rows) {
+    function per36(col) { return rows.reduce(function (s, g) { return s + g[col]; }, 0) / mn * 36; }
+    var mn = rows.reduce(function (s, g) { return s + g[G.MN]; }, 0) || 1;
+    var reb = per36(G.RB), ast = per36(G.AS);
+    if (reb >= 9 || per36(G.BK) >= 1.6) return "C";
+    if (reb >= 6.5) return "PF";
+    if (ast >= 5.5 || (ast >= 3.5 && reb < 5)) return "PG";
+    if (per36(G.PA) >= 4 && reb < 5) return "SG";
+    return "SF";
+  }
+
   /* ---- seeded engine calls --------------------------------------------- */
   var streamOn = false;
   function seeded(label, fn, self, args) {
@@ -292,6 +346,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
 
   /* Every route into the game lands on today's run. */
   W.setMode = function () {
+    settle();      // the loader's first call once data.bin and bio.json are in
     if (!careerState || careerState.dailyDay !== TODAY) {
       careerState = W.loadCareer();
       if (!careerState) W.initCareerState(LEVEL);

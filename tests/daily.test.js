@@ -178,3 +178,124 @@ test("the daily has no 2026-27 rated cards, and every older rating is as in inde
   assert.deepEqual(JSON.parse(h.get("JSON.stringify(GR_DATA)")), want);
   assert.equal(h.get('Object.keys(GR_DATA).filter(n => dtSeasonsOf(n).some(e => e.season === "2026-27")).length'), 0);
 });
+
+/* ---- a rebuild of data.bin never changes a board ------------------------- */
+const zlib = require("zlib");
+const { execFileSync } = require("child_process");
+
+// Consecutive rebuilds of data.bin on main, oldest first: [commit, board open when it landed].
+const REBUILDS = [
+  ["b37714b", null], ["b20e527", "2026-12-18"], ["13b93e2", "2026-12-19"], ["a123baa", "2026-12-20"],
+  ["8c0efba", "2026-12-21"], ["c47b5c4", "2026-12-22"], ["60fd420", "2026-12-23"], ["5128232", "2026-12-24"],
+  ["6605dc8", "2026-12-25"]];
+const RULE_ON = "2026-12-01";    // try these past boards under the new rule
+/* A file as it was at a commit: from git, or from GitHub in a shallow checkout. */
+async function fileAt(commit, name) {
+  try {
+    return execFileSync("git", ["show", commit + ":" + name], { cwd: ROOT, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
+  } catch (e) { /* not in this checkout */ }
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch("https://raw.githubusercontent.com/aderoa/BoxScoreLab/" + commit + "/" + name);
+      if (r.ok) return Buffer.from(await r.arrayBuffer());
+      last = "HTTP " + r.status;
+    } catch (e) { last = e.message; }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  throw new Error("could not get " + name + " at " + commit + ": " + last);
+}
+const versions = new Map();
+async function version(commit) {
+  if (!versions.has(commit))
+    versions.set(commit, { data: await fileAt(commit, "data.bin"), bio: (await fileAt(commit, "bio.json")).toString("utf8") });
+  return versions.get(commit);
+}
+/* Roster, clues, cup card, every opponent, box score and result of a full run. */
+async function fullRun(day, files, steadyFrom) {
+  const h = await boot(noonish(day), null, { ...files, steadyFrom });
+  return { start: snapshot(h.get), run: playOut(h) };
+}
+const seasonGames = data => {
+  const d = JSON.parse(zlib.gunzipSync(data)).d;
+  let n = 0;
+  for (const k in d) for (const g of d[k]) if (g[20] >= 2027) n++;
+  return n;
+};
+
+test("real rebuilds: each day's board is identical on the data.bin before and after it", { timeout: 600000 }, async () => {
+  for (let i = 1; i < REBUILDS.length; i++) {
+    const [commit, day] = REBUILDS[i];
+    const before = await fullRun(day, await version(REBUILDS[i - 1][0]), RULE_ON);
+    const after = await fullRun(day, await version(commit), RULE_ON);
+    assert.deepEqual(after, before, "board of " + day);
+    assert.ok(after.run.done && after.run.games.length >= 3);
+  }
+});
+
+test("control: without the rule, the rebuilds that brought new games did change the board", { timeout: 600000 }, async () => {
+  let changed = 0;
+  for (const [b, a, day] of [["c47b5c4", "60fd420", "2026-12-23"], ["60fd420", "5128232", "2026-12-24"]]) {
+    const vb = await version(b), va = await version(a);
+    assert.ok(seasonGames(va.data) > seasonGames(vb.data));
+    const before = await fullRun(day, vb, "2099-01-01"), after = await fullRun(day, va, "2099-01-01");
+    if (JSON.stringify(before) !== JSON.stringify(after)) changed++;
+  }
+  assert.equal(changed, 2);
+});
+
+test("five more nights of games, awards switched on and guessed positions moving: same board", { timeout: 600000 }, async () => {
+  const now = await version("6605dc8");
+  const full = JSON.parse(zlib.gunzipSync(now.data));
+  const days = ["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"];
+  const want = [];
+  for (const day of days) want.push(await fullRun(day, now, RULE_ON));
+  for (let k = 1; k <= days.length; k++) {
+    // data.bin as an earlier rebuild would have had it: each player's last k games not in yet
+    const d = {};
+    for (const n in full.d) {
+      const old = full.d[n].filter(g => g[20] < 2027), cur = full.d[n].filter(g => g[20] >= 2027);
+      const rows = old.concat(cur.slice(0, Math.max(0, cur.length - k))).map(g => g.slice());
+      // players first seen after data_history.bin with few games: another guessed position
+      if (old.length < 20 && rows.every(g => g[20] > 2024)) rows.forEach(g => { g[2] = (g[2] + k) % 5; });
+      if (rows.length) d[n] = rows;
+    }
+    // bio.json as if 2026-27 awards had just been added for 40 players
+    const bio = JSON.parse(now.bio);
+    bio.filter(r => d[r[0]] && d[r[0]].some(g => g[20] >= 2027)).slice(k * 40, k * 40 + 40)
+      .forEach(r => { r[8] |= 12; r[9]++; r[11]++; });
+    const files = { data: zlib.gzipSync(JSON.stringify({ t: full.t, p: full.p, d }), { level: 1 }), bio: JSON.stringify(bio) };
+    assert.deepEqual(await fullRun(days[k - 1], files, RULE_ON), want[k - 1], "board of " + days[k - 1]);
+  }
+});
+
+test("the rule starts with a new board: open runs resume untouched, streaks carry over", { timeout: 600000 }, async () => {
+  const START = (fs.readFileSync(PAGE, "utf8").match(/var STEADY_FROM = "(\d{4}-\d\d-\d\d)";/) || [])[1];
+  assert.ok(START, "make_daily.py wrote a start date");
+  const eve = core.addDays(START, -1), storage = new Map();
+  const cur = h => h.get("Object.values(playerIndex).reduce((n, v) => n + v.filter(g => g[G.SY] >= 2027).length, 0)");
+  // the board before: same draw as with no rule at all, and 2026-27 still in
+  const a = await boot(noonish(eve), storage);
+  assert.ok(cur(a) > 0);
+  assert.deepEqual(snapshot(a.get), (await fullRun(eve, null, "2099-01-01")).start);
+  a.run("playNextGame()");
+  const mid = a.get("JSON.stringify(careerState)");
+  const b = await boot(noonish(eve) + 3600000, storage);
+  assert.equal(b.get("JSON.stringify(careerState)"), mid);
+  playOut(b);
+  // a two-day streak going into the first board of the rule
+  const s = JSON.parse(storage.get("bsl_daily_stats_v1"));
+  Object.assign(s, { cur: 2, best: 2, curDay: eve });
+  storage.set("bsl_daily_stats_v1", JSON.stringify(s));
+  const c = await boot(noonish(START), storage);
+  assert.equal(cur(c), 0);
+  assert.equal(c.get("careerState.dailyDay"), START);
+  const t = JSON.parse(storage.get("bsl_daily_stats_v1"));
+  assert.deepEqual([t.cur, t.best, t.curDay], [2, 2, eve]);
+  assert.deepEqual(t.days[eve], s.days[eve]);
+  // a run started under the rule resumes too, on a rebuilt data.bin
+  c.run("playNextGame()");
+  const on = c.get("JSON.stringify(careerState)");
+  const d = await boot(noonish(START) + 3600000, storage, await version("5128232"));
+  assert.equal(d.get("JSON.stringify(careerState)"), on);
+});
