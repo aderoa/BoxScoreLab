@@ -170,6 +170,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = DTD_CORE;
     });
   }
 
+  /* No current-season rated cards in the daily. data.bin is rebuilt after the
+     9 AM ET rollover, so a season still being played could give two people
+     different draws on the same day. Dropped from the page's own copy of the
+     ratings before anything reads them. Set to "" once the season is over. */
+  var HOLD_SEASON = "2026-27";
+  var hold = GR_SEASONS.indexOf(HOLD_SEASON);
+  if (hold >= 0) {
+    Object.keys(GR_DATA).forEach(function (n) {
+      var kept = GR_DATA[n].split(",").filter(function (b) { return +b.split(":")[0] !== hold; });
+      if (kept.length) GR_DATA[n] = kept.join(","); else delete GR_DATA[n];
+    });
+  }
+
   /* ---- seeded engine calls --------------------------------------------- */
   var streamOn = false;
   function seeded(label, fn, self, args) {
