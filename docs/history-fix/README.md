@@ -1,7 +1,7 @@
 # data_history.bin: stats taken again from nba-boxscores (1985-86 to 2023-24)
 
 Made by `scripts/fix_history_stats.py` on 27 December 2026 from the `data_history.bin` on `main`
-and `aderoa/nba-boxscores` as of that day.
+and `aderoa/nba-boxscores` with its pull request #3 (700 rows for players it did not have).
 
 ## What was wrong
 Where a player's real figure was 0, the file often had an invented number. Michael Jordan,
@@ -18,11 +18,11 @@ nba-boxscores and its stat columns are replaced by the archive's.
 |---|---|
 | Rows in the file, before and after | 1,423,641 and 1,423,641 |
 | Rows from 1985-86 to 2023-24 | 983,463 |
-| ... paired with their game | 982,656 |
-| ... with at least one figure changed | 667,881 |
-| ... not found in the archive, left as they were | 807 |
+| ... paired with their game | 983,340 |
+| ... with at least one figure changed | 668,384 |
+| ... not found in the archive, left as they were | 123 |
 | Archive rows the file does not have (not added) | 632 |
-| Figures changed | 1,089,539, of which 1,067,121 are a real 0 |
+| Figures changed | 1,090,349, of which 1,068,015 are a real 0 |
 | Rows before 1985-86 changed | 0 |
 
 Totals, 1985-86 to 2023-24, all game types:
@@ -30,20 +30,26 @@ Totals, 1985-86 to 2023-24, all game types:
 | | before | after |
 |---|---|---|
 | Points | 9,792,385 | 9,792,385 |
-| Rebounds | 4,082,554 | 4,082,561 |
-| Assists | 2,489,951 | 2,193,354 |
-| Steals | 1,089,234 | 751,694 |
-| Blocks | 757,311 | 478,201 |
-| Turnovers | 1,697,953 | 1,370,757 |
-| Fouls | 2,332,063 | 2,074,957 |
+| Rebounds | 4,082,554 | 4,082,552 |
+| Assists | 2,489,951 | 2,193,099 |
+| Steals | 1,089,234 | 751,454 |
+| Blocks | 757,311 | 477,984 |
+| Turnovers | 1,697,953 | 1,370,484 |
+| Fouls | 2,332,063 | 2,074,750 |
 
 ## What was left alone
 - **Seasons before 1985-86.** The archive has holes there, and a rebuild would turn them into zeros.
 - **Minutes**, when the archive has 0 for a row the file gives minutes to, or when the two are
-  within a minute (the file has tenths from 2006-07, the archive whole minutes): 456,739 rows.
-- **Rows with no game in the archive** (807). Most are players nba-boxscores does not have at
-  all in those seasons: Loy Vaught 1990-91 to 1995-96 (474 rows), Ed O'Bannon 1995-96 (64),
-  Isaac Austin 1991-92 to 1993-94 (92), Robert Werdann (41). They still carry the old numbers.
+  within a minute (the file has tenths from 2006-07, the archive whole minutes): 456,742 rows.
+- **Rows with no game in the archive** (123), one to eight per player, the largest groups
+  Cedric Henderson 1986-87 (8) and Tom Tolbert 1988-89 (7). They still carry the old numbers.
+
+## It needs the 700 rows added to nba-boxscores
+Loy Vaught (1990-91 to 1995-96), Ed O'Bannon, Isaac Austin, Robert Werdann and others were not
+in nba-boxscores at all. They were added there on the same day (aderoa/nba-boxscores#3) and
+this file was made from the archive with them in. Without them 807 rows stay unmatched.
+For Ed O'Bannon 1995-96 and Isaac Austin 1993-94 the NBA has no defensive or total rebounds,
+so the file's own rebounds are kept for them.
 
 ## Files
 - `by_season.csv`: per season, rows before and after, rows paired, changed and unmatched, and the
