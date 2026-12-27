@@ -1024,7 +1024,102 @@ body.dt-board .hm-next, body.dt-board .hm-strip { display: none; }
   .dt-b.dt-again{padding:24px 14px;font-size:1.3rem}
   .dt-b.dt-share{padding:18px 14px;font-size:1.1rem}
 }
-</style>
+/*today{*/
+/* ===== Today's draft ===== */
+.dtf-offer{max-width:640px;margin:0 auto 24px;padding:18px 18px 14px;border-radius:12px;background:#0e0e2a;border:1px solid #ffd70066;text-align:center}
+.dtf-offer h2{font-family:'Oswald',sans-serif;font-size:1.5rem;line-height:1.15;letter-spacing:.02em;color:#fff}
+.dtf-offer p{font-size:.86rem;line-height:1.55;color:#c9c9e6;margin-top:6px;text-wrap:pretty}
+.dtf-offer p b,.dtf-next b{color:#ffd700;font-variant-numeric:tabular-nums}
+.dtf-two{display:flex;gap:10px;margin:14px 0 4px;align-items:stretch}
+.dtf-two>*{flex:1 1 0;min-width:0}
+.dtf-two .dt-b.dt-again:not(.dt-load){position:static}
+.dtf-two .dt-b.dt-load{position:relative}
+.dtf-two .dt-b.dt-again{margin:0;max-width:none;width:auto;min-height:64px;padding:12px 8px;font-size:1rem;letter-spacing:.05em}
+.dtf-two .dt-b.dt-again:not(.dt-load){background:#24244e;box-shadow:inset 0 0 0 1px #4a4a80}
+.dtf-two .dt-load #progressWrap{padding:0 10px}
+.dtf-two .dt-load #progressLabel{font-size:.72rem;margin-bottom:6px;letter-spacing:0}
+.dtf-two .dt-load #progressText{margin-top:5px;font-size:.66rem}
+.dtf-go{font-family:inherit;font-weight:800;font-size:1rem;letter-spacing:.05em;min-height:64px;padding:12px 8px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(135deg,#ffd700,#ffb020);color:#1a1a2e;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.dtf-go:hover{filter:brightness(1.07)}
+.dtf-go:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.dtf-go[aria-disabled=true]{filter:saturate(.5) brightness(.85);cursor:default}
+.dtf-link{font:inherit;font-size:.8rem;min-height:44px;padding:0 10px;background:none;border:none;color:#a9c8ff;text-decoration:underline;cursor:pointer}
+.dtf-link:hover{color:#fff}
+.dtf-offer p.dtf-msg:empty{display:none}
+.dtf-offer p.dtf-msg,.dtf-err{color:#ffc46b}
+#blitzMode.dtf button:focus-visible,#blitzMode.dtf input:focus-visible,#blitzMode.dtf h2:focus-visible,.dtf-offer button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.dtf-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dtf-strip{display:flex;align-items:center;gap:10px;min-height:48px;margin-bottom:8px;text-align:left}
+.dtf-back,.dtf-now{flex:0 0 auto;font:inherit;font-size:.74rem;font-weight:700;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #4a4a80;background:#1a1a3e;color:#fff;cursor:pointer}
+.dtf-now{background:#ffd700;border-color:#ffd700;color:#1a1a2e;margin-left:auto}
+.dtf-st{min-width:0;line-height:1.3}
+.dtf-st b{display:block;font-size:.84rem;color:#fff}
+.dtf-net{display:block;font-size:.7rem;color:#b9c4e8}
+.dtf-net.busy{color:#ffd700}
+.dtf-net.bad{color:#ffb86b}
+.dtf-net.busy::before,.dtf-wait::before{content:"";display:inline-block;width:.75em;height:.75em;margin-right:.5em;vertical-align:-.05em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dtfspin .7s linear infinite}
+@keyframes dtfspin{to{transform:rotate(1turn)}}
+#blitzMode.dtf .dt-b{min-height:44px}
+#blitzMode.dtf .dt-clue-btn,#blitzMode.dtf .dt-sc-btn,#blitzMode.dtf .dt-sc-roster{min-height:44px}
+#blitzMode.dtf .dt-cut:disabled{opacity:.35;cursor:not-allowed}
+.dtf-wait{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:5px;font-size:.66rem;font-weight:800;letter-spacing:.06em;color:#fff;background:rgba(74,144,226,.4)}
+.dtf-wait.x{background:rgba(230,57,70,.4)}
+.dt-card.dtf-sent{border-color:#ffd700}
+.dt-clue-btn.dtf-ask,.dt-sc-btn.dtf-ask{filter:saturate(.7)}
+.dt-result .dtf-h{font-family:'Oswald',sans-serif;font-size:1.15rem;letter-spacing:.02em;color:#fff;margin-bottom:4px}
+.dtf-better{font-size:1.1rem;font-weight:800;color:#fff;margin:4px 0 14px;text-wrap:balance}
+.dtf-better b{color:#ffd700}
+.dtf-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+.dtf-facts div{background:rgba(255,255,255,.05);border-radius:8px;padding:10px 6px;min-width:0}
+.dtf-facts dd{font-size:1.15rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.dtf-facts dt{font-size:.68rem;color:#b9c4e8;margin-top:2px}
+.dtf-panel{margin:0 0 16px;padding:14px;border:1px solid #2a2a55;border-radius:12px;background:#0e0e2a;text-align:left}
+.dtf-panel h3{font-family:'Oswald',sans-serif;font-size:1.05rem;color:#fff;margin-bottom:4px}
+.dtf-panel p{font-size:.78rem;line-height:1.5;color:#b9c4e8}
+.dtf-rows{list-style:none;margin:8px 0}
+.dtf-rows li{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 6px;border-top:1px solid #ffffff12;font-size:.8rem;font-variant-numeric:tabular-nums}
+.dtf-rows li.me{background:rgba(255,215,0,.12);border-radius:6px}
+.dtf-rows .r,.dtf-rows .c{color:#b9c4e8;font-size:.74rem}
+.dtf-rows .m{color:#ffd24d;font-weight:800}
+.dtf-rows .n{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtf-name{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dtf-name label{flex:1 1 100%;font-size:.78rem;line-height:1.5;color:#c9c9e6}
+#blitzMode .dtf-name input,#blitzMode .share-url{-webkit-user-select:text;user-select:text}
+.dtf-name input{flex:1 1 160px;min-width:0;min-height:44px;padding:0 12px;font:inherit;font-size:16px;color:#fff;background:#1a1a3e;border:1px solid #4a4a80;border-radius:8px}
+#blitzMode.dtf .dtf-name .dt-b{flex:0 0 auto;padding:0 16px;font-size:.78rem;background:#4a90e2;color:#fff}
+.dtf-btns[hidden]{display:none!important}
+.dtf-btns{display:grid;gap:10px;max-width:470px;margin:0 auto 16px}
+#blitzMode.dtf .dtf-btns .dt-b{position:static;width:100%;max-width:none;margin:0;min-height:60px;padding:14px;font-size:1.05rem}
+#blitzMode.dtf .dtf-btns .dt-again:disabled{opacity:.6;cursor:default}
+#dtfShare .share-box{max-width:440px;margin:0 auto 16px}
+#dtfShare .share-social .soc,#dtfShare .share-copybtn,#dtfShare .share-url,#dtfShare .share-btns .dt-b{min-height:44px}
+#dtfShare .share-btns{flex-wrap:wrap}
+.dtf-best{list-style:none;margin:8px 0 0;display:grid;gap:3px}
+.dtf-best li{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:5px;background:rgba(74,144,226,.18);font-size:.8rem;color:#fff}
+.dtf-best span{color:#b9c4e8;font-size:.72rem;text-align:right}
+@media(max-width:640px){
+  .dtf-offer{padding:14px 12px 10px;margin-bottom:16px}
+  .dtf-two .dt-b.dt-again,.dtf-go{font-size:.86rem;letter-spacing:.02em}
+  body.dt-board.dtf-live .header{display:none}
+  /* The loader leaves display:block inline on both, which would undo the one-screen column. */
+  body.dt-board.dtf-live #app{padding-top:4px;display:flex!important}
+  body.dt-board.dtf-live .dtf-strip{margin-bottom:4px;flex:0 0 auto}
+  body.dt-board.dtf-live #blitzMode{display:flex!important}
+  body.dt-board.dtf-live .dt-grid{flex:1 0 auto;grid-template-rows:repeat(3,minmax(min-content,1fr))}
+  body.dt-board.dtf-live .dtf-pane{flex:1 1 auto;min-height:0;overflow:auto}
+  #blitzMode.dtf .dtf-pane .dt-b{width:100%;margin:12px 0;font-size:.86rem}
+  #blitzMode.dtf .dt-clue span .l-abbr{font-size:.56rem}
+  #blitzMode.dtf .dt-clue b{font-size:.68rem;white-space:normal;line-height:1.15}
+  #blitzMode.dtf .dt-b,.dtf-wait{font-size:.7rem}
+  #blitzMode.dtf .dt-sc-n span{font-size:.58rem}
+}
+/* On a short phone the contact line gives its room to the cards; it is on the menu and the result. */
+@media(max-width:640px) and (max-height:760px){
+  body.dt-board.dtf-live .app-footer{display:none}
+  body.dt-board.dtf-live #app{padding-bottom:0}
+}
+@media(prefers-reduced-motion:reduce){.dtf-net.busy::before,.dtf-wait::before{animation:none}}
+/*}today*/</style>
 </head>
 <body>
 <div id="loadScreen">
@@ -1107,7 +1202,81 @@ if(document.documentElement.classList.contains("dt-early"))document.body.classLi
     // The loader finds its bar by id, so moving the element is all it takes.
     document.getElementById("dtLoad").appendChild(document.getElementById("progressWrap"));
   }
-  </script>
+/*today{*/
+/* TODAY'S DRAFT, the part that must work before the data is in: the switch, the
+   clock and the box on the first screen. The rest is in the main script, under
+   the same heading. Everything between these markers is left out of
+   dream-team-daily.html and dream-team-studio.html (make_daily.py and
+   make_studio.py cut it), and without it this file is the game as it was. */
+var DTF={on:false,opening:false,msg:""};
+(function(){
+  var LIVE=false;   // true opens today's draft to everyone; until then ?draftpreview=1
+  var q=location.search,host=location.hostname;
+  // Its server answers only on hoopsmatic.com (same address, no CORS).
+  if(host!=="hoopsmatic.com"&&host!=="localhost")return;
+  if(!document.documentElement.classList.contains("dt-early"))return;
+  DTF.on=LIVE||/[?&]draftpreview=1(&|$)/.test(q);
+  DTF.ask=/[?&]daily=1(&|$)/.test(q);
+  DTF.wrap=document.getElementById("progressWrap");
+})();
+/* The day runs from 9:00 AM to 9:00 AM Eastern, summer time included. The same
+   arithmetic as the server (dream-draft-server/src/index.js, hoopsmatic-worker). */
+function dtfOffset(ms){
+  var y=new Date(ms).getUTCFullYear(),dow=function(m){return new Date(Date.UTC(y,m,1)).getUTCDay()};
+  var a=Date.UTC(y,2,1+((7-dow(2))%7)+7,7),b=Date.UTC(y,10,1+((7-dow(10))%7),6);
+  return (ms>=a&&ms<b?-4:-5)*3600000;
+}
+function dtfDay(ms){return new Date(ms+dtfOffset(ms)-9*3600000).toISOString().slice(0,10)}
+function dtfShift(day,by){return new Date(Date.parse(day+"T00:00:00Z")+by*86400000).toISOString().slice(0,10)}
+function dtfOpens(day){return Date.parse(day+"T09:00:00Z")-dtfOffset(Date.parse(day+"T14:00:00Z"))}
+function dtfNow(){return Date.now()+(DTF.skew||0)}
+function dtfLeft(){
+  var m=Math.max(1,Math.ceil((dtfOpens(dtfShift(dtfDay(dtfNow()),1))-dtfNow())/60000)),h=Math.floor(m/60);
+  return (h?h+"h ":"")+(m%60)+"m";
+}
+/* What this browser remembers of today's draft: "open", "done" or "". Only for
+   the wording; the server decides. */
+function dtfMark(set){
+  try{
+    if(set)localStorage.setItem("dtf_run_v1",JSON.stringify({day:DTF.day||dtfDay(dtfNow()),state:set}));
+    var r=JSON.parse(localStorage.getItem("dtf_run_v1")||"null");
+    return r&&r.day===dtfDay(dtfNow())?r.state:"";
+  }catch(e){return ""}
+}
+/* The box on the first screen. The deal button (or its progress bar) moves in
+   next to the main one. */
+function dtfOffer(){
+  if(!DTF.on)return;
+  var intro=document.querySelector("#blitzMode .dt-intro"),sub=intro&&intro.querySelector(".dt-intro-sub"),deal=intro&&intro.querySelector(".dt-again");
+  if(!sub||!deal)return;
+  var st=dtfMark(),box=document.getElementById("dtfOffer");
+  if(!box){
+    box=document.createElement("section");
+    box.id="dtfOffer";box.className="dtf-offer";box.setAttribute("aria-labelledby","dtfH");
+    box.innerHTML='<h2 id="dtfH">Today\u2019s draft</h2><p id="dtfTxt"></p>'+
+      '<div class="dtf-two"><button class="dtf-go" id="dtfGo" onclick="dtfOpen()"></button></div>'+
+      '<p class="dtf-msg" id="dtfMsg" role="status"></p>'+
+      '<p class="dtf-next">Next draft in <b class="dtf-left"></b> (9:00 AM ET).</p>'+
+      '<button class="dtf-link" aria-controls="dtfBest" aria-expanded="false" onclick="dtfYesterday(this)">Yesterday\u2019s best twelve</button><div id="dtfBest"></div>';
+    sub.after(box);
+    box.querySelector(".dtf-two").appendChild(deal);
+  }
+  document.getElementById("dtfTxt").innerHTML=st==="done"?"You\u2019ve played today\u2019s draft. See your result and where you rank. Deal the pool is the unlimited game."
+    :st==="open"?"Your draft is still open, exactly where you left it. Deal the pool is the unlimited game."
+    :"<b>One try</b>, and the same 30 cards for everyone. Today\u2019s cards always hold a twelve that wins. Deal the pool is the unlimited game.";
+  var go=document.getElementById("dtfGo");
+  go.textContent=DTF.opening?"OPENING\u2026":st==="done"?"SEE TODAY\u2019S RESULT":st==="open"?"FINISH TODAY\u2019S DRAFT":"PLAY TODAY\u2019S DRAFT";
+  go.setAttribute("aria-disabled",DTF.opening?"true":"false");
+  document.getElementById("dtfMsg").textContent=DTF.msg;
+  dtfTick();
+}
+function dtfTick(){
+  document.querySelectorAll(".dtf-left").forEach(function(e){e.textContent=dtfLeft()});
+}
+/* A tap before the main script is in is kept, and answered when it arrives. */
+function dtfOpen(){DTF.opening=true;dtfOffer()}
+dtfOffer();
+/*}today*/  </script>
   <!-- =========== CAREER MODE =========== -->
   <div id="careerMode">
     <div class="career-bar">
@@ -4977,7 +5146,7 @@ function dtResultHtml() {
         `<button class="dt-b dt-share" onclick="dtShareResult()">SHARE RESULT</button>`}
       <button class="dt-b dt-again" onclick="dtStart()">NEW POOL</button>
     </div>
-    ${r.tied ? "" : dailyDreamCardHtml()}
+    ${r.tied ? "" : /*today{*/dtfCardHtml() || /*}today*/dailyDreamCardHtml()}
   </div>`;
 }
 
@@ -5541,7 +5710,8 @@ function dtConfetti() {
 }
 
 function dtShowIntro() {
-  const el = document.getElementById("blitzMode");
+/*today{*/  if (dtfShowing()) return;
+/*}today*/  const el = document.getElementById("blitzMode");
   if (!el) return;
   dtBoardLock(false);
 
@@ -5567,7 +5737,8 @@ function dtShowIntro() {
     ${dtStatsHtml()}
     <div class="dt-hint" style="margin-top:10px">Beating them is rare by design &mdash; roughly one deck in a hundred holds a twelve that can.</div>
   </div>`;
-}
+/*today{*/  dtfOffer();
+/*}today*/}
 
 function setMode(mode){
   currentMode=mode;
@@ -5624,7 +5795,562 @@ function setCareerScreen(s){
   // previous one.
   window.scrollTo({top:0,behavior:'smooth'});
 }
-/* Card that points to today's Daily Dream Team, like the Daily 73-9 card on the
+/*today{*/
+/* ============================================================
+   TODAY'S DRAFT  --  the same thirty cards for everyone, one try a day.
+
+   Not the Daily Dream Team, which is the cup at /dream-team-game/daily. This is
+   the unlimited game's draft played against a server (hoopsmatic-worker,
+   dream-draft-server/): the page never holds the deck. It sends one move at a
+   time and draws what comes back, so it needs none of data.bin.
+
+   EVERY TAP answers at once: the card or the button changes in the same tick
+   and the move joins a queue, sent one by one. The strip on top always says
+   what is going on with the server.
+
+   A MOVE HAS A NUMBER. If the answer never arrives, the same move goes again
+   with the same number, and the server recognises it, so a bad connection
+   cannot spend a second clue or sign twice. A move the server REFUSED is never
+   sent again: refused moves count toward the server's limit for one draft.
+   dtfPlan() holds back the taps it would refuse.
+   ============================================================ */
+const DTF_API = "/dt-lb/draft/", DTF_NAME = "dtf_name";
+const DTF_URL = "https://hoopsmatic.com/dream-team-game?daily=1";
+const DTF_HOLD = 650, DTF_MAX_TRIES = 60;
+let DTFS = null;        // the draft on screen, or null
+let _dtfWake = null;    // cuts a wait short when the connection is back
+
+const dtfReady = () => !document.documentElement.classList.contains("dt-early");   // data.bin is in
+const dtfSleep = ms => new Promise(r => { const t = setTimeout(done, ms); function done() { clearTimeout(t); _dtfWake = null; r(); } _dtfWake = done; });
+
+async function dtfCall(what, body) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+  try {
+    const r = await fetch(DTF_API + what, body
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ac.signal }
+      : { cache: "no-store", signal: ac.signal });
+    return { status: r.status, j: await r.json() };     // an error page is not JSON: counts as no answer
+  } finally { clearTimeout(t); }
+}
+
+function dtfSay(text) {                                 // for screen readers
+  let el = document.getElementById("dtfSay");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "dtfSay"; el.className = "dtf-say"; el.setAttribute("aria-live", "polite");
+    document.getElementById("app").appendChild(el);
+  }
+  el.textContent = text;
+}
+
+/* ── opening it ── */
+dtfOpen = async function () {
+  if (DTFS || (DTF.opening && DTF.busy)) return;
+  DTF.opening = DTF.busy = true; DTF.msg = ""; dtfOffer(); dtfCardBusy(true);
+  let day = dtfDay(dtfNow()), r = null;
+  for (let i = 0; i < 3; i++) {
+    try { r = await dtfCall("start", { id: dtlbId(), day }); } catch (e) { r = null; }
+    if (r && r.status === 409 && r.j.day && r.j.day !== day) {       // this device's clock is off, or 9:00 just went by
+      day = r.j.day; if (r.j.now) DTF.skew = r.j.now - Date.now();
+      continue;
+    }
+    if (r && r.status < 500 && r.status !== 429) break;
+    if (i < 2) await new Promise(f => setTimeout(f, 800 * (i + 1)));
+  }
+  DTF.opening = DTF.busy = false;
+  if (r && r.status === 200 && r.j.draft) { dtfEnter(r.j); return; }
+  DTF.msg = "Today\u2019s draft can\u2019t be reached right now. Please try again later. The unlimited game works as usual.";
+  try { sessionStorage.removeItem("dtf_open"); } catch (e) {}
+  dtfCardBusy(false); dtfOffer();
+};
+
+function dtfEnter(j) {
+  DTF.skew = j.now ? j.now - Date.now() : 0; DTF.day = j.day; DTF.msg = "";
+  DT = null;                                            // whatever unlimited game was on screen is over
+  DTFS = { day: j.day, d: j.draft, q: [], holds: [], phase: j.draft.done ? "done" : "board",
+           net: "", tries: 0, note: "", flash: false, roster: false, streak: j.streak || 0, name: j.name || "" };
+  dtfMark(j.draft.done ? "done" : "open");
+  try { sessionStorage.setItem("dtf_open", j.day); } catch (e) {}      // so a refresh comes straight back
+  document.body.classList.remove("dt-roster-open");
+  dtfDraw(); window.scrollTo(0, 0);
+  if (DTFS.phase === "done") dtfAfter();
+}
+
+/* Back to the first screen; or, with deal, straight into the unlimited game. */
+function dtfLeave(deal) {
+  if (deal && !dtfReady()) return;
+  DTFS = null; if (_dtfWake) _dtfWake();
+  try { sessionStorage.removeItem("dtf_open"); } catch (e) {}
+  document.body.classList.remove("dtf-live");
+  document.getElementById("blitzMode").classList.remove("dtf");
+  if (deal) { dtStart(); window.scrollTo(0, 0); return; }
+  dtShowIntro();
+  if (!dtfReady()) {                                    // still loading: the progress bar goes back in the button's place
+    const b = document.querySelector("#blitzMode .dt-again"), box = document.createElement("div");
+    box.className = "dt-b dt-again dt-load"; box.id = "dtLoad";
+    box.innerHTML = '<span aria-hidden="true">DEAL THE POOL</span>';
+    box.appendChild(DTF.wrap); b.replaceWith(box);
+  }
+  window.scrollTo(0, 0);
+}
+
+/* dtShowIntro() asks this first: the data finishing its load must not wipe a
+   draft that is already on screen. */
+function dtfShowing() {
+  if (!DTFS) return false;
+  const b = document.getElementById("dtfDeal");
+  if (b && dtfReady()) { b.disabled = false; b.textContent = "KEEP PLAYING: DEAL THE POOL"; }
+  return true;
+}
+
+/* ── moves ── */
+/* What the taps still in the queue leave possible, by the server's own rules. */
+function dtfPlan(s) {
+  const sign = new Set(), cut = new Set(); let clue = 0;
+  s.q.forEach(m => m === "cc" ? clue++ : (m[0] === "s" ? sign : cut).add(parseInt(m[1], 36)));
+  const free = s.d.board.filter(c => !sign.has(c.id) && !cut.has(c.id));
+  const need = DT_SQUAD - s.d.picked.length - sign.size;
+  const avail = s.d.board.length + s.d.unseen - sign.size - cut.size;
+  const out = free.reduce((n, c) => n + c.c.filter(x => x != null).length, 0) + clue;
+  return { sign, cut, clue, out, need, avail, must: need > 0 && need >= avail,
+           canClue: need > 0 && out < DT_BOARD && (free.length > 0 || s.d.unseen > 0) };
+}
+function dtfTap(what, id) {
+  const s = DTFS;
+  if (!s || s.phase !== "board" || s.net === "ended") return;
+  const p = dtfPlan(s);
+  if (what === "cc") { if (!p.canClue) return; s.q.push("cc"); }
+  else {
+    if (p.sign.has(id) || p.cut.has(id) || p.need <= 0 || !s.d.board.some(c => c.id === id)) return;
+    if (what === "x" && p.must) return;
+    s.q.push(what + id.toString(36));
+  }
+  s.note = ""; s.flash = false;
+  if (s.net === "stopped") { s.net = ""; s.tries = 0; }
+  dtfDraw(); dtfPump();
+}
+
+async function dtfPump() {
+  const s = DTFS;
+  if (!s || s.pumping) return;
+  s.pumping = true;
+  while (DTFS === s && s.q.length && s.phase === "board" && s.net !== "stopped" && s.net !== "ended") {
+    let r = null;
+    const slow = setTimeout(() => { if (DTFS === s && !s.net) { s.net = "slow"; dtfStrip(); } }, 2500);
+    try { r = await dtfCall("move", { id: dtlbId(), day: s.day, n: s.d.n, m: s.q[0] }); } catch (e) { r = null; }
+    clearTimeout(slow);
+    if (DTFS !== s) return;
+    const st = r ? r.status : 0;
+    if (r && r.j.draft && (st === 200 || st === 409)) {
+      s.net = ""; s.tries = 0;
+      dtfSettle(s, s.q.shift(), r.j, st === 409);
+      continue;
+    }
+    if (st >= 400 && st < 500 && st !== 429 && st !== 408) {
+      // The day is over, or the server will not take this move. Asking again would not help.
+      s.q = []; s.net = "ended"; s.over = st === 409 && r.j.day && r.j.day !== s.day;
+      if (s.over) DTF.skew = r.j.now - Date.now();
+      dtfSay("This draft is closed."); dtfDraw();
+      break;
+    }
+    // No answer: the same move again, with the same number.
+    s.tries++;
+    s.net = s.tries >= DTF_MAX_TRIES ? "stopped" : "lost";
+    dtfStrip();
+    if (s.tries === 1) dtfSay("No answer from the server. Your draft is safe.");
+    if (s.net === "stopped") break;
+    await dtfSleep(Math.min(15000, 700 * 2 ** Math.min(5, s.tries - 1)));
+    while (DTFS === s && document.visibilityState === "hidden") await dtfSleep(60000);
+  }
+  s.pumping = false;
+}
+function dtfRetry() {
+  const s = DTFS;
+  if (!s) return;
+  if (s.net === "stopped") { s.net = "lost"; s.tries = 0; dtfStrip(); dtfPump(); } else if (_dtfWake) _dtfWake();
+}
+window.addEventListener("online", dtfRetry);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { dtfRetry(); if (DTF.on) dtfFlip(); } });
+
+function dtfSettle(s, m, j, outOfStep) {
+  const was = s.d, d = s.d = j.draft;
+  s.flash = false;
+  if (outOfStep || d.refused) {
+    s.q = [];                                           // the taps behind it were made on a board that is gone
+    s.note = outOfStep ? "This draft moved on in another tab. This is where it stands." : "That move wasn\u2019t allowed, so nothing changed.";
+    dtfSay(s.note);
+  } else if (m === "cc") {
+    s.flash = true;
+    const c = d.last && d.board.find(x => x.id === d.last.card);
+    if (c) dtfSay("Card " + (c.id + 1) + ", " + DT_CLUE_LABELS[d.last.clue].toLowerCase() + ": " + c.c[d.last.clue]);
+  } else {
+    const id = parseInt(m[1], 36), keep = m[0] === "s", card = (keep ? d.picked : d.cut).find(c => c.id === id);
+    const at = was.board.findIndex(c => c.id === id);
+    if (card && at >= 0) {                              // who it was, for a moment, in its own place
+      const h = { card, at, keep };
+      s.holds.push(h);
+      dtfSay((keep ? "Signed " : "Cut ") + card.n);
+      setTimeout(() => { if (DTFS !== s) return; s.holds = s.holds.filter(x => x !== h); if (s.phase === "board") dtfDraw(); }, DTF_HOLD);
+    }
+  }
+  if (d.done) {
+    s.q = []; s.streak = j.streak || 1; s.name = j.name || ""; dtfMark("done");
+    // Whoever was still face down is turned over on the board first, like the unlimited game.
+    const last = s.holds.length > 0;
+    s.phase = last || d.left.length ? "finale" : "done";
+    setTimeout(() => {
+      if (DTFS !== s) return;
+      s.holds = []; s.phase = "done"; dtfDraw(); window.scrollTo(0, 0);
+      const h = document.getElementById("dtfTop"); if (h) h.focus({ preventScroll: true });
+      if (d.result.margin > 0) dtConfetti();
+      dtfAfter();
+    }, s.phase === "finale" ? 1100 + 350 * Math.min(d.left.length, 5) : 0);
+  }
+  dtfDraw();
+}
+
+/* ── the board ── */
+function dtfNetText(s) {
+  const n = s.q.length;
+  if (s.net === "lost") return ["bad", navigator.onLine === false ? "No connection. Your draft is safe and goes on by itself." : "No answer yet. Your draft is safe, trying again\u2026"];
+  if (s.net === "stopped") return ["bad", "The server can\u2019t be reached. Your draft is safe."];
+  if (s.net === "slow") return ["busy", "Still waiting for the server\u2026"];
+  if (n) return ["busy", n > 1 ? "Sending " + n + " moves\u2026" : "Sending your move\u2026"];
+  if (s.note) return ["bad", s.note];
+  return ["", s.phase === "finale" ? "That\u2019s your twelve." : "Every move is saved."];
+}
+function dtfStripHtml(s) {
+  const [cls, text] = dtfNetText(s);
+  return `<button class="dtf-back" data-k="back" onclick="dtfLeave()"><span aria-hidden="true">&lsaquo;</span> Menu</button>
+    <div class="dtf-st"><b>Today\u2019s draft</b><span class="dtf-net ${cls}">${dtlbEsc(text)}</span></div>
+    ${s.net === "lost" || s.net === "stopped" ? '<button class="dtf-now" data-k="now" onclick="dtfRetry()">Try now</button>' : ""}`;
+}
+function dtfStrip() { const el = document.getElementById("dtfStrip"); if (el && DTFS) el.innerHTML = dtfStripHtml(DTFS); }
+
+function dtfCluesHtml(c, flash) {
+  return DT_CLUE_LABELS.map((lab, i) => `<div class="dt-clue ${c.c[i] != null ? "on" : ""} ${flash === i ? "flash" : ""}">
+      <span><i class="l-full">${lab}</i><i class="l-abbr">${DT_CLUE_SHORT[i]}</i></span>
+      <b>${c.c[i] != null ? dtlbEsc(c.c[i]) : "&mdash;"}</b></div>`).join("");
+}
+function dtfOpenCard(c, keep) {
+  return `<div class="dt-card ${keep ? "picked" : "cut"} revealing">
+    <div class="dt-card-top"><span class="dt-num">${c.id + 1}</span><span class="dt-pos">${dtlbEsc(c.p)}</span></div>
+    <div class="dt-reveal-name">${dtlbEsc(c.n)}${c.w ? ' <span class="dt-wild">WILD CARD</span>' : ""}</div>
+    <div class="dt-clues">${dtfCluesHtml(c)}</div>
+    <div class="dt-tag ${keep ? "picked" : "cut"}">${keep ? "SIGNED" : "CUT"}</div></div>`;
+}
+function dtfHiddenCard(s, p, c, slot) {
+  const sent = p.sign.has(c.id) ? "SIGNING\u2026" : p.cut.has(c.id) ? "CUTTING\u2026" : "";
+  const flash = s.flash && s.d.last && s.d.last.card === c.id ? s.d.last.clue : -1;
+  const off = p.need <= 0 || s.net === "ended";
+  return `<div class="dt-card ${c.c.some(x => x != null) ? "known" : ""} ${sent ? "dtf-sent" : ""}">
+    <div class="dt-card-top"><span class="dt-num">${c.id + 1}</span><span class="dt-pos">${dtlbEsc(c.p)}</span>
+      <span class="dt-dots" aria-hidden="true">${c.c.map(x => `<i class="${x != null ? "on" : ""}"></i>`).join("")}</span></div>
+    <div class="dt-clues">${dtfCluesHtml(c, flash)}</div>
+    <div class="dt-btns">${sent ? `<div class="dtf-wait ${p.cut.has(c.id) ? "x" : ""}">${sent}</div>` : `
+      <button class="dt-b dt-sign" data-k="s${slot}" aria-label="Sign card ${c.id + 1}" onclick="dtfTap('s',${c.id})" ${off ? "disabled" : ""}>SIGN</button>
+      <button class="dt-b dt-cut" data-k="x${slot}" aria-label="Cut card ${c.id + 1}" onclick="dtfTap('x',${c.id})" ${off || p.must ? "disabled" : ""}>CUT</button>`}
+    </div></div>`;
+}
+const dtfSpot = p => { const c = String(p || "F")[0].toUpperCase(); return c === "G" || c === "C" ? c : "F"; };
+
+function dtfRosterHtml(d) {
+  const by = { G: [], F: [], C: [] };
+  d.picked.slice().sort((a, b) => b.g - a.g).forEach(c => by[dtfSpot(c.p)].push(c));
+  const off = ["G", "F", "C"].reduce((n, k) => n + Math.max(0, by[k].length - DT_TARGET[k]), 0);
+  const col = k => `<div class="dt-dcol"><div class="dt-dhead ${by[k].length > DT_TARGET[k] ? "heavy" : ""}">${k}
+      <span>${by[k].length}/${DT_TARGET[k]}</span></div>
+      ${by[k].map(c => `<div class="dt-dslot"><span class="dt-dgr">${c.g.toFixed(1)}</span>
+        <span class="dt-dname">${dtlbEsc(c.n)}<i>${dtlbEsc(c.s)}</i></span></div>`).join("")}
+      ${'<div class="dt-dempty">&mdash;</div>'.repeat(Math.max(0, DT_TARGET[k] - by[k].length))}</div>`;
+  return `<div class="dt-roster"><div class="dt-roster-head">Your rotation &nbsp;<b>${d.picked.length}/${DT_SQUAD}</b>
+      ${d.picked.length ? `<span class="dt-shape ${off ? "bad" : "ok"}">${off ? off + " over the 5G, 4F, 3C shape" : "shape on track"}</span>` : ""}</div>
+      <div class="dt-dchart">${col("G")}${col("F")}${col("C")}</div></div>
+    <div class="dt-opp"><div class="dt-opp-head">You are playing</div><div class="dt-opp-name">THE DREAM TEAM</div>
+      <div class="dt-opp-list">${d.opp.map(o => `<span>${dtlbEsc(o.n)}<i>${dtlbEsc(o.s)}</i></span>`).join("")}</div></div>`;
+}
+
+function dtfDraw() {
+  const s = DTFS, el = document.getElementById("blitzMode");
+  if (!s || !el) return;
+  const key = document.activeElement && el.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.k : "";
+  el.classList.add("dtf"); document.body.classList.add("dtf-live");
+  if (s.phase === "done") { dtBoardLock(false); el.innerHTML = dtfResultHtml(s); dtfTick(); return; }
+  dtBoardLock(true);
+  const d = s.d, p = dtfPlan(s), phone = dtIsPhone(), left = d.unseen, low = left <= DT_COUNTDOWN, full = !p.canClue;
+  const cards = s.phase === "finale" ? d.left.map(c => dtfOpenCard(c, false)) : d.board.map((c, i) => dtfHiddenCard(s, p, c, i));
+  // A card just resolved sits where it was. Its replacement, if there is one, waits underneath.
+  s.holds.forEach(h => cards.splice(h.at, s.phase === "board" && d.board.length === DT_VISIBLE ? 1 : 0, dtfOpenCard(h.card, h.keep)));
+  const ask = p.clue ? "REVEALING" + (p.clue > 1 ? " " + p.clue : "") + "\u2026" : full ? "BOARD FULL" : "REVEAL A CLUE";
+  const clueBtn = cls => `<button class="${cls} ${p.clue ? "dtf-ask" : ""}" data-k="cc" onclick="dtfTap('cc')" ${full || s.net === "ended" || s.phase !== "board" ? "disabled" : ""}>${ask}</button>`;
+  const spots = { G: 0, F: 0, C: 0 }; d.picked.forEach(c => spots[dtfSpot(c.p)]++);
+  const over = ["G", "F", "C"].some(k => spots[k] > DT_TARGET[k]);
+  const must = p.must && s.phase === "board";
+  let body;
+  if (s.net === "ended") body = `<div class="dtf-panel"><h3>${s.over ? "Today\u2019s draft has closed" : "This draft can\u2019t go on"}</h3>
+      <p>${s.over ? "The day changed at 9:00 AM ET before you signed twelve, so this one doesn\u2019t count. A new draft is open." : "The server didn\u2019t accept the last move. Go back to the menu and open today\u2019s draft again."}</p>
+      <div class="dtf-name"><button class="dt-b" onclick="dtfLeave()">Back to the menu</button></div></div>`;
+  else if (phone && s.roster) body = `<div class="dtf-pane"><button class="dt-b dt-sign" data-k="roster" onclick="dtfRoster()">BACK TO THE CARDS</button>${dtfRosterHtml(d)}</div>`;
+  else body = `<div class="dt-bar">
+      <div class="dt-stat"><b>${d.picked.length}</b><span>/ ${DT_SQUAD} signed</span></div>
+      <div class="dt-stat"><b>${d.cut.length}</b><span>cut</span></div>
+      <div class="dt-stat ${low ? "warn" : ""}"><b>${left}</b><span>still unseen</span></div>
+      <div class="dt-stat ${full ? "warn" : ""}"><b>${p.out}</b><span>/ ${DT_BOARD} on board</span></div>
+      ${phone ? "" : clueBtn("dt-clue-btn")}</div>
+    ${must && !phone ? `<div class="dt-mustsign">${p.need} ${p.need === 1 ? "SLOT" : "SLOTS"} LEFT, ${p.avail} ${p.avail === 1 ? "CARD" : "CARDS"} LEFT &mdash; you must sign them all</div>` : ""}
+    <div class="dt-hint">${p.out >= DT_BOARD ? `All ${DT_BOARD} clues are out. Sign or cut a card to clear its clues and make room.` : "Everyone gets the same clues in the same order. Fewer clues breaks a tie on the leaderboard."}</div>
+    <div class="dt-grid ${p.out >= DT_BOARD ? "must-act" : ""}">${cards.join("")}
+      ${phone ? `<div class="dt-statcell"><div class="dt-sc-top">
+        <div class="dt-sc-n"><b>${d.picked.length}</b><span>/${DT_SQUAD} signed</span></div>
+        <div class="dt-sc-n ${full ? "warn" : ""}"><b>${p.out}</b><span>/${DT_BOARD} clues</span></div>
+        <div class="dt-sc-n"><b>${d.cut.length}</b><span>cut</span></div>
+        <div class="dt-sc-n ${low ? "warn" : ""}"><b>${left}</b><span>unseen</span></div></div>
+        ${must ? '<div class="dt-sc-shape bad">MUST SIGN ALL</div>' : `<div class="dt-sc-shape ${over ? "bad" : "ok"}">${spots.G}G &middot; ${spots.F}F &middot; ${spots.C}C</div>`}
+        ${clueBtn("dt-sc-btn")}
+        <button class="dt-sc-roster" data-k="roster" onclick="dtfRoster()">ROSTER &amp; OPPONENT</button></div>` : ""}</div>
+    ${phone ? "" : dtfRosterHtml(d)}`;
+  el.innerHTML = `<div class="dtf-strip" id="dtfStrip">${dtfStripHtml(s)}</div>${body}`;
+  if (key) { const b = el.querySelector(`[data-k="${key}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+function dtfRoster() { if (DTFS) { DTFS.roster = !DTFS.roster; dtfDraw(); } }
+let _dtfPhone = null;
+window.addEventListener("resize", () => {
+  if (!DTFS || DTFS.phase === "done") return;
+  const now = dtIsPhone();
+  if (now !== _dtfPhone) { _dtfPhone = now; DTFS.roster = false; dtfDraw(); }
+});
+/* The game's guard against double-tap zoom swallows a second tap within 350 ms.
+   Here two quick clues are two moves, and touch-action already stops the zoom. */
+document.getElementById("blitzMode").addEventListener("touchend", e => { if (DTFS) e.stopPropagation(); }, { passive: true });
+
+/* ── the result ── */
+function dtfBoxHtml(label, rows, pts) {
+  return `<div class="dt-box"><div class="dt-box-head"><span>${label}</span><b>${pts}</b></div>
+    <table class="dt-btable"><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th>
+      <th>STL</th><th>BLK</th><th>FG</th><th>3P</th><th>FT</th></tr></thead><tbody>${rows.map(({ n, s, t, box: a }) =>
+      `<tr><td class="dt-bn">${dtlbEsc(n)}<i>${dtlbEsc(s)} ${dtlbEsc(t)}</i></td><td>${+a.MIN}</td><td class="dt-bp">${+a.PTS}</td><td>${+a.REB}</td><td>${+a.AST}</td>
+      <td>${+a.STL}</td><td>${+a.BLK}</td><td>${+a.FGM}-${+a.FGA}</td><td>${+a["3PM"]}-${+a["3PA"]}</td><td>${+a.FTM}-${+a.FTA}</td></tr>`).join("")}</tbody></table></div>`;
+}
+/* A share, never a count: null means nobody else has finished yet. */
+function dtfBetter(r) {
+  return r.better == null ? "" : r.better <= 0 ? "Everyone else is ahead of you so far today" : r.better >= 100 ? "Better than everyone else so far today" : `Better than <b>${r.better}%</b> of today\u2019s players so far`;
+}
+function dtfResultHtml(s) {
+  const d = s.d, r = d.result, won = r.margin > 0;
+  const mult = Math.max(0.88, 1 - ["G", "F", "C"].reduce((n, k) => n + Math.abs(d.picked.filter(c => dtfSpot(c.p) === k).length - DT_TARGET[k]), 0) * 0.012);
+  const row = c => `<div class="dt-row">${dtlbEsc(c.n)}<span>${dtlbEsc(c.s)}</span></div>`;
+  return `<div class="dt-result">
+    <h2 class="dtf-h" id="dtfTop" tabindex="-1">Today\u2019s draft</h2>
+    <div class="dt-verdict ${won ? "win" : "loss"}">${won ? "YOU WON" : "YOU LOST"}</div>
+    <div class="dt-record">${r.a}<span>\u2013</span>${r.b}</div>
+    <p class="dtf-better">${dtfBetter(r) || "Your place among today\u2019s players shows here once more of them finish."}</p>
+    <dl class="dtf-facts">
+      <div><dd>${s.streak}</dd><dt>${s.streak === 1 ? "day" : "days"} in a row</dt></div>
+      <div><dd>${r.clues}</dd><dt>${r.clues === 1 ? "clue" : "clues"} used</dt></div>
+      <div><dd class="dtf-left"></dd><dt>to the next draft</dt></div>
+    </dl>
+    <div class="dtf-btns" id="dtfNext" hidden><button class="dtf-go" onclick="dtfLeave()">THE NEXT DRAFT IS OPEN</button></div>
+    <div class="dtf-panel"><h3>Today\u2019s leaderboard</h3>
+      <p>Ranked by margin, then fewest clues, then who finished first.</p>
+      <div id="dtfBoard"><p class="dtf-net busy">Loading\u2026</p></div>
+      <div id="dtfName">${dtfNameHtml(s)}</div></div>
+    <div class="dtf-btns">
+      <button class="dt-b dt-share" id="dtfShareBtn" aria-expanded="false" aria-controls="dtfShare" onclick="dtfShareToggle()">SHARE RESULT</button></div>
+    <div id="dtfShare"></div>
+    <div class="dtf-btns">
+      <button class="dt-b dt-again" id="dtfDeal" onclick="dtfLeave(true)" ${dtfReady() ? "" : "disabled"}>${dtfReady() ? "KEEP PLAYING: DEAL THE POOL" : "LOADING THE UNLIMITED GAME\u2026"}</button></div>
+    <div class="dt-sub">${mult >= 0.985 ? "" : Math.round((1 - mult) * 100) + "% shape penalty (the best shape is 5G, 4F, 3C)"}</div>
+    <div class="dt-boxes">${dtfBoxHtml("YOUR TWELVE", r.boxA, r.a)}${dtfBoxHtml("THE DREAM TEAM", r.boxB, r.b)}</div>
+    <div class="dtf-panel"><h3>The cards you passed on</h3>
+      <p>The best twelve in today\u2019s cards stays secret until the next draft opens.</p>
+      <div style="margin-top:8px">${d.cut.concat(d.left).map(row).join("") || "<p>None.</p>"}</div></div>
+    <div class="dtf-panel"><button class="dtf-link" aria-controls="dtfBest" aria-expanded="false" onclick="dtfYesterday(this)">Yesterday\u2019s best twelve</button><div id="dtfBest"></div></div>
+    <div class="dtf-btns"><button class="dtf-link" onclick="dtfLeave()">Back to the menu</button></div>
+  </div>`;
+}
+
+/* Once, when a result comes on screen: put the kept nickname on the board (only
+   if this player chose one here before), then draw the board. */
+async function dtfAfter() {
+  const s = DTFS; let kept = "";
+  try { kept = localStorage.getItem(DTF_NAME) || ""; } catch (e) {}
+  if (!s.name && kept) {
+    try { const r = await dtfCall("name", { id: dtlbId(), day: s.day, name: kept }); if (r.status === 200) s.name = r.j.name; } catch (e) {}
+    if (DTFS !== s) return;
+    const box = document.getElementById("dtfName"); if (box) box.innerHTML = dtfNameHtml(s);
+  }
+  dtfBoard();
+}
+async function dtfBoard() {
+  const s = DTFS; let j = null;
+  try { const r = await dtfCall("board"); if (r.status === 200) j = r.j; } catch (e) {}
+  const el = document.getElementById("dtfBoard");
+  if (DTFS !== s || !el) return;
+  if (!j) { el.innerHTML = '<p>The leaderboard can\u2019t be reached right now.</p><button class="dtf-link" onclick="dtfBoard()">Try again</button>'; return; }
+  if (j.day !== s.day) { el.innerHTML = "<p>That day\u2019s leaderboard has closed.</p>"; return; }
+  const r = s.d.result, mine = x => s.name && x.name === s.name && x.margin === r.margin && x.clues === r.clues;
+  el.innerHTML = j.top.length ? `<ol class="dtf-rows">${j.top.map(x => `<li class="${mine(x) ? "me" : ""}"><span class="r">${+x.rank}</span>
+      <span class="m">${dtlbSign(+x.margin)}</span><span class="n">${dtlbEsc(x.name)}</span><span class="c">${+x.clues} ${+x.clues === 1 ? "clue" : "clues"}</span></li>`).join("")}</ol>`
+    : "<p>No names on it yet. Yours can be the first.</p>";
+}
+function dtfNameHtml(s) {
+  if (s.name) return `<p>You\u2019re on it as <b>${dtlbEsc(s.name)}</b>.</p>
+    <button class="dtf-link" onclick="dtfRename()">Change it</button><button class="dtf-link" onclick="dtfSaveName('')">Take my name off</button><p class="dtf-err" id="dtfNameErr" role="status"></p>`;
+  return `<form class="dtf-name" onsubmit="event.preventDefault();dtfSaveName(this.nick.value)">
+    <label for="dtfNick">Add a nickname to appear here. Everyone can see it with your score, today and on your next drafts, until you take it off.</label>
+    <input id="dtfNick" name="nick" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="Nickname\u2026" value="${dtlbEsc(s.typed != null ? s.typed : dtlbName())}">
+    <button class="dt-b" id="dtfNickGo">Save</button></form><p class="dtf-err" id="dtfNameErr" role="status"></p>`;
+}
+function dtfRename() {
+  const s = DTFS; s.typed = s.name;
+  document.getElementById("dtfName").innerHTML = dtfNameHtml({ ...s, name: "" });
+  document.getElementById("dtfNick").focus();
+}
+async function dtfSaveName(raw) {
+  const s = DTFS, name = String(raw).trim(), err = t => { const e = document.getElementById("dtfNameErr"); if (e) e.textContent = t; };
+  const typed = document.getElementById("dtfNick"), go = document.getElementById("dtfNickGo");
+  if (typed && !name) { err("Type a nickname first."); typed.focus(); return; }
+  err("Saving\u2026"); if (go) go.disabled = true;
+  let r = null;
+  try { r = await dtfCall("name", { id: dtlbId(), day: s.day, name }); } catch (e) {}
+  if (DTFS !== s) return;
+  if (go) go.disabled = false;
+  if (!r || r.status !== 200) {
+    err(!r || r.status >= 500 || r.status === 429 ? "Couldn\u2019t save it just now. Try again in a moment."
+      : r.j.error === "not today" ? "That day\u2019s leaderboard has closed." : "That nickname can\u2019t be used. Try another one.");
+    if (typed) typed.focus();
+    return;
+  }
+  s.name = r.j.name; s.typed = null;
+  try { if (s.name) localStorage.setItem(DTF_NAME, s.name); else localStorage.removeItem(DTF_NAME); } catch (e) {}
+  document.getElementById("dtfName").innerHTML = dtfNameHtml(s);
+  dtfSay(s.name ? "Saved. You are on the leaderboard." : "Your name is off the leaderboard.");
+  dtfBoard();
+}
+
+/* Yesterday's best possible twelve; the server never gives today's. */
+async function dtfYesterday(btn) {
+  const el = document.getElementById("dtfBest");
+  if (!el) return;
+  if (btn.getAttribute("aria-expanded") === "true") { btn.setAttribute("aria-expanded", "false"); el.innerHTML = ""; return; }
+  btn.setAttribute("aria-expanded", "true");
+  el.innerHTML = '<p class="dtf-net busy">Loading\u2026</p>';
+  let r = null;
+  try { r = await dtfCall("best?day=" + dtfShift(dtfDay(dtfNow()), -1)); } catch (e) {}
+  if (!el.isConnected || btn.getAttribute("aria-expanded") !== "true") return;
+  if (!r || r.status !== 200) {
+    el.innerHTML = r && r.status === 404 ? "<p>There was no draft yesterday.</p>" : "<p>It can\u2019t be reached right now. Please try again later.</p>";
+    return;
+  }
+  el.innerHTML = `<p>These twelve would have won ${+r.j.a}\u2013${+r.j.b}.</p><ul class="dtf-best">${r.j.best.map(c =>
+    `<li>${dtlbEsc(c.n)}<span>${dtlbEsc(c.s)} ${dtlbEsc(c.t)}</span></li>`).join("")}</ul>`;
+}
+
+/* ── sharing: the game's own share block, in the page, with no player named ── */
+function dtfShareText(platform) {
+  const r = DTFS.d.result, clues = r.clues + (r.clues === 1 ? " clue" : " clues");
+  let t = r.margin > 0
+    ? `I beat the 1992 Dream Team ${r.a}-${r.b} in today\u2019s draft with ${clues}. Same 30 cards for everyone, one try. Can you?`
+    : `The 1992 Dream Team beat me ${r.b}-${r.a} in today\u2019s draft. Same 30 cards for everyone, one try. Think you can do better?`;
+  if (platform === "x") t += " @hoopshype";
+  else if (platform === "bsky") t += " @hoopshypeofficial.bsky.social";
+  return t;
+}
+function dtfShareCard() {
+  const s = DTFS, r = s.d.result, W = 1080, H = 1080, won = r.margin > 0, accent = won ? "#4ade80" : "#ff6b6b";
+  const cv = document.createElement("canvas"); cv.width = W * 2; cv.height = H * 2;
+  const c = cv.getContext("2d"); c.scale(2, 2);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#12122b"); g.addColorStop(1, "#0a0a1c");
+  c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = accent; c.fillRect(0, 0, W, 8);
+  c.textAlign = "center";
+  const put = (text, font, color, y, x) => { c.font = font; c.fillStyle = color; c.fillText(text, x || W / 2, y); };
+  const date = new Date(s.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  put("BEAT THE 1992 DREAM TEAM", "600 34px Oswald, sans-serif", "#b9c4e8", 112);
+  put("Today\u2019s draft, " + date, "400 28px 'JetBrains Mono', monospace", "#8a8ab8", 164);
+  put(won ? "I WON" : "I LOST", "700 92px Oswald, sans-serif", accent, 318);
+  put(`${r.a} - ${r.b}`, "700 196px Oswald, sans-serif", "#ffffff", 520);
+  if (r.better > 0) put(r.better >= 100 ? "Better than everyone else so far" : `Better than ${r.better}% of players so far`, "600 44px Oswald, sans-serif", "#ffd700", 610);
+  [[(r.margin > 0 ? "+" : "") + r.margin, "margin"], [r.clues, r.clues === 1 ? "clue used" : "clues used"], [s.streak, s.streak === 1 ? "day in a row" : "days in a row"]].forEach(([v, lab], i) => {
+    const x = 70 + 320 * i;
+    c.fillStyle = "#1a1a3e"; c.fillRect(x, 690, 300, 170);
+    put(String(v), "700 80px Oswald, sans-serif", "#ffffff", 782, x + 150);
+    put(lab, "400 25px 'JetBrains Mono', monospace", "#b9c4e8", 832, x + 150);
+  });
+  put("Same 30 cards for everyone. One try.", "400 28px 'JetBrains Mono', monospace", "#b9c4e8", 940);
+  put("hoopsmatic.com/dream-team-game", "400 26px 'JetBrains Mono', monospace", "#8a8ab8", H - 60);
+  return cv;
+}
+function dtfShareToggle() {
+  const into = document.getElementById("dtfShare"), btn = document.getElementById("dtfShareBtn");
+  if (into.firstChild) { into.textContent = ""; btn.setAttribute("aria-expanded", "false"); return; }
+  let durl, blob;
+  try { durl = dtfShareCard().toDataURL("image/png"); blob = dtDataURLtoBlob(durl); }
+  catch (e) { into.innerHTML = '<p class="dtf-err">Couldn\u2019t build the image.</p>'; return; }
+  // The unlimited game's block, taken out of its overlay before anything is painted.
+  dtOpenShareModal(durl, blob);
+  const ov = document.getElementById("shareModal"), box = ov.querySelector(".share-box"), msg = box.querySelector(".share-msg");
+  box.querySelector(".share-x").click();                // closes the overlay and drops its key listener
+  box.querySelector(".share-x").remove();
+  box.querySelector(".share-img").alt = "My result in today\u2019s draft: " + dtfShareText();
+  const url = box.querySelector(".share-url"); url.value = DTF_URL; url.setAttribute("aria-label", "Link to today\u2019s draft");
+  msg.setAttribute("role", "status");
+  const say = t => { msg.textContent = t; };
+  const enc = encodeURIComponent, go = {
+    x: t => "https://twitter.com/intent/tweet?text=" + enc(t) + "&url=" + enc(DTF_URL),
+    bsky: t => "https://bsky.app/intent/compose?text=" + enc(t + " " + DTF_URL),
+    fb: t => "https://www.facebook.com/sharer/sharer.php?u=" + enc(DTF_URL) + "&quote=" + enc(t),
+    wa: t => "https://wa.me/?text=" + enc(t + " " + DTF_URL),
+    reddit: t => "https://www.reddit.com/submit?url=" + enc(DTF_URL) + "&title=" + enc(t),
+    telegram: t => "https://t.me/share/url?url=" + enc(DTF_URL) + "&text=" + enc(t),
+  };
+  box.querySelectorAll("[data-soc]").forEach(b => { const k = b.dataset.soc; b.onclick = () => window.open(go[k](dtfShareText(k)), "_blank", "noopener,noreferrer"); });
+  box.querySelector("[data-act=copylink]").onclick = async () => {
+    try { await navigator.clipboard.writeText(dtfShareText() + "\n" + DTF_URL); say("Text + link copied."); } catch (e) { say("Copy blocked here."); }
+  };
+  const more = box.querySelector("[data-act=share]");
+  if (more) more.onclick = async () => {
+    try { await navigator.share({ files: [new File([blob], "todays-draft.png", { type: "image/png" })], title: "Today\u2019s draft", text: dtfShareText(), url: DTF_URL }); }
+    catch (e) { if (!(e && e.name === "AbortError")) say("Share unavailable. Use the buttons above."); }
+  };
+  into.appendChild(box); btn.setAttribute("aria-expanded", "true");
+  box.scrollIntoView({ block: "nearest" });
+}
+
+/* The card on an unlimited game's results, while today's draft is still to be
+   played or finished. After that the cup's card is back. */
+function dtfCardHtml() {
+  if (!DTF.on) return "";
+  const st = dtfMark();
+  if (st === "done") return "";
+  return `<div class="todaycup-card"><div class="todaycup-txt"><div class="todaycup-name">Today\u2019s draft</div>
+    <div class="todaycup-blurb">${st === "open" ? "Your draft is still open." : "The same 30 cards for everyone, and one try."} Next one in <b class="dtf-left">${dtfLeft()}</b>.<span id="dtfCardMsg" role="status"></span></div></div>
+    <button class="btn btn-play" id="dtfCardGo" style="min-height:44px" onclick="dtfOpen()">${st === "open" ? "Finish today\u2019s draft" : "Play today\u2019s draft"}</button></div>`;
+}
+function dtfCardBusy(on) {
+  const b = document.getElementById("dtfCardGo");
+  if (!b) return;
+  if (on) b.dataset.was = b.dataset.was || b.textContent;
+  b.textContent = on ? "Opening\u2026" : b.dataset.was; b.disabled = on;
+  document.getElementById("dtfCardMsg").textContent = on ? "" : " It can\u2019t be reached right now. Please try again later.";
+}
+
+/* The countdown, and what changes on screen when the day does. */
+function dtfFlip() {
+  dtfTick();
+  const day = dtfDay(dtfNow());
+  if (DTFS) { const n = document.getElementById("dtfNext"); if (n && DTFS.day !== day) n.hidden = false; }
+  else if (DTF.seen && DTF.seen !== day) dtfOffer();
+  DTF.seen = day;
+}
+if (DTF.on) {
+  setInterval(dtfFlip, 20000); dtfFlip();
+  // Straight in: a tap made while this script was loading, a refresh in the
+  // middle, or the ?daily=1 link for someone who has already begun.
+  let again = DTF.opening || (DTF.ask && dtfMark() !== "");
+  try { again = again || sessionStorage.getItem("dtf_open") === dtfDay(dtfNow()); } catch (e) {}
+  if (again) dtfOpen();
+}
+/*}today*//* Card that points to today's Daily Dream Team, like the Daily 73-9 card on the
    73-9 results screen. Shown on the results screen and on Career setup. It asks no
    server anything: the countdown is worked out here and "played today" comes from
    the daily's own saved run in this browser (bsl_daily_run_v1). If that format

@@ -122,11 +122,22 @@ def honours():
     return json.dumps(out, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
 
 
+def cut_today(html):
+    """index.html without Today's draft: everything between its markers.
+
+    That draft belongs to the main game only, so it must not reach a generated
+    page. What is left is the game exactly as it was before the draft."""
+    html = re.sub(r"/\*today\{\*/.*?/\*\}today\*/", "", html, flags=re.S)
+    if re.search(r"dtf[A-Z_-]|DTF|today\{|\}today", html):
+        raise SystemExit("index.html has a piece of Today's draft outside its markers")
+    return html
+
+
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, DEFAULT_IN)
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, DEFAULT_OUT)
     with open(src, "r", encoding="utf-8") as f:
-        html = f.read()
+        html = cut_today(f.read())
     with open(os.path.join(HERE, "daily", "layer.css"), "r", encoding="utf-8") as f:
         css = f.read()
     with open(os.path.join(HERE, "daily", "layer.js"), "r", encoding="utf-8") as f:
