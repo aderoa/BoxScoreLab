@@ -296,6 +296,15 @@ body{background:linear-gradient(145deg,#1a1a3e 0%,#0a0a1a 50%,#ffffff 100%);back
 .next-game-play-btn{flex:0 0 auto;align-self:stretch;padding:0 28px;white-space:nowrap}
 @media(max-width:640px){.next-game-row{flex-direction:column;gap:8px}.next-game-play-btn{width:100%;padding:14px}}
 
+/* ===== Today's Daily Dream Team card (results screen and Career setup) ===== */
+.todaycup-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0;padding:14px 18px;border-radius:10px;background:#0e0e2a;border:1px solid #ffd70055;text-align:left}
+.todaycup-card .todaycup-txt{flex:1 1 220px;min-width:0}
+.todaycup-card .todaycup-name{font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:1px;font-size:17px;color:#fff}
+.todaycup-card .todaycup-blurb{font-family:'Inter','Segoe UI',sans-serif;font-size:13px;line-height:1.5;color:#c9c9e6;margin-top:3px}
+.todaycup-card .todaycup-blurb b{color:#ffd700}
+.todaycup-card .btn{padding:12px 20px;font-size:13px;text-decoration:none;display:inline-block;flex:0 0 auto;text-align:center}
+@media(max-width:640px){.todaycup-card .btn{flex:1 1 100%;box-sizing:border-box}}
+
 /* ===== Discarded-four reveal modal ===== */
 .dismissed-modal{background:linear-gradient(135deg,#1a1a3e 0%,#0a0a1a 100%);border:1px solid #3a3a55;border-radius:12px;padding:24px 24px 18px;max-width:920px;width:100%;max-height:88vh;overflow-y:auto;animation:revealPop 0.35s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 0 60px rgba(100,100,150,0.25)}
 .dismissed-header{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;letter-spacing:5px;color:#ff8888;text-align:center;text-transform:uppercase;margin-bottom:4px;text-shadow:0 0 12px rgba(255,107,107,0.3)}
@@ -1147,6 +1156,7 @@ if(document.documentElement.classList.contains("dt-early"))document.body.classLi
       <div class="setup-records-row">
         <button class="btn btn-records-large" onclick="openBestRecordsModal()">🏆 VIEW BEST RECORDS</button>
       </div>
+      <div id="dtdCardSetup"></div>
     </div>
 
     <!-- Screen 1: ROSTER (pre-Game #1 preview — Cup Progress + Next Game + Squad) -->
@@ -4967,6 +4977,7 @@ function dtResultHtml() {
         `<button class="dt-b dt-share" onclick="dtShareResult()">SHARE RESULT</button>`}
       <button class="dt-b dt-again" onclick="dtStart()">NEW POOL</button>
     </div>
+    ${r.tied ? "" : dailyDreamCardHtml()}
   </div>`;
 }
 
@@ -5613,7 +5624,38 @@ function setCareerScreen(s){
   // previous one.
   window.scrollTo({top:0,behavior:'smooth'});
 }
+/* Card that points to today's Daily Dream Team, like the Daily 73-9 card on the
+   73-9 results screen. Shown on the results screen and on Career setup. It asks no
+   server anything: the countdown is worked out here and "played today" comes from
+   the daily's own saved run in this browser (bsl_daily_run_v1). If that format
+   ever changes, the card falls back to the invitation. Never shown inside the
+   daily itself (DTD_CORE exists only there) or in the recording build. */
+function dailyDreamCardHtml(){
+  try{
+    if(window.DTD_CORE||document.body.classList.contains("studio"))return "";
+    const et=new Date(new Date().toLocaleString("en-US",{timeZone:"America/New_York"}));
+    const flip=new Date(et);flip.setHours(9,0,0,0);if(flip<=et)flip.setDate(flip.getDate()+1);
+    const mins=Math.max(1,Math.floor((flip-et)/60000)),h=Math.floor(mins/60);
+    const left=(h?h+"h ":"")+(mins%60)+"m";
+    et.setHours(et.getHours()-9);
+    const p=n=>(n<10?"0":"")+n;
+    const day=et.getFullYear()+"-"+p(et.getMonth()+1)+"-"+p(et.getDate());
+    let run=null;
+    try{run=JSON.parse(localStorage.getItem("bsl_daily_run_v1")||"null")}catch(e){}
+    let text="Twelve players, one cup, the same for everyone. Beat every team on it before your third loss.",cta="Play today\u2019s cup";
+    if(run&&run.dailyDay===day){
+      const over=!!run.dailyDone;
+      text=over?"You\u2019ve played today\u2019s cup. See where you rank.":"Your run is still open.";
+      cta=over?"See today\u2019s result":"Finish today\u2019s cup";
+    }
+    return '<div class="todaycup-card"><div class="todaycup-txt"><div class="todaycup-name">Today\u2019s Daily Dream Team</div>'+
+      '<div class="todaycup-blurb">'+text+' New cup in <b>'+left+'</b>.</div></div>'+
+      '<a class="btn btn-play" href="https://hoopsmatic.com/dream-team-game/daily?ref=dreamteam-daily">'+cta+'</a></div>';
+  }catch(e){return ""}
+}
 function updateCareerScreenVisibility(){
+  const dailyCard=document.getElementById("dtdCardSetup");
+  if(dailyCard)dailyCard.innerHTML=dailyDreamCardHtml();
   const inCareer=(currentMode==="career");
   const screens=["setup","roster","boxscore","freeagents"];
   screens.forEach(s=>{
