@@ -1103,6 +1103,8 @@ body.dt-board .hm-next, body.dt-board .hm-strip { display: none; }
   body.dt-board.dtf-live .header{display:none}
   /* The loader leaves display:block inline on both, which would undo the one-screen column. */
   body.dt-board.dtf-live #app{padding-top:4px;display:flex!important}
+  /* The site's own card (hoopsmatic-games.js) would take half the screen from the cards. It is back on the result. */
+  body.dt-board.dtf-live #hmMore{display:none!important}
   body.dt-board.dtf-live .dtf-strip{margin-bottom:4px;flex:0 0 auto}
   body.dt-board.dtf-live #blitzMode{display:flex!important}
   body.dt-board.dtf-live .dt-grid{flex:1 0 auto;grid-template-rows:repeat(3,minmax(min-content,1fr))}
