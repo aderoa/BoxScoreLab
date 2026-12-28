@@ -133,10 +133,22 @@ for (const [name, srv, yr] of [["before the January 4 switch", answer(-1), -1], 
     assert.ok(banners > 0);
   });
 
+test("no answer from the server: the best squad shows its own win %, also when yours was moved by hand", async () => {
+  server = null; let exact = 0;
+  for (let i = 0; i < 12; i++) {
+    run("deal(5,0)"); if (i % 2) run("swapSeats(0,4)");
+    if (!run("found=findBestSquad(0),!!found.best")) continue;
+    const own = run("vsWarriors(roster).winPct*100"), real = run("wallResult(lineupStrength(serverLineup(found.best,0)),warriorsBar()).winPct*100"), r = await results();
+    assert.ok(Math.abs(r.best - Math.max(own, real)) < 0.0051 || real < 0.01, `${r.best} shown, ${real} real`); if (real > own) exact++;
+  }
+  assert.ok(exact > 5);
+});
+
 test("no proof, no banner: older server, other numbers, no time", async () => {
   run(`sign(${REPORTED});roster=findBestSquad(-1).best`);
   server = answer(-1, { scale: undefined }); let r = await results(); assert.ok(!r.banner && !/Best squad you could/.test(r.h) && r.pct > 0);
   server = b => { const a = answer(-1)(b); a.lineupStrength += 0.01; return a; }; r = await results(); assert.ok(!r.banner && !/Best squad you could/.test(r.h));
+  run(`sign(${REPORTED})`); r = await results(); assert.ok(!r.banner && !/Best squad you could/.test(r.h) && r.pct > 0, "nor a best squad worked out from other numbers");
   // A clock that runs too fast for a draft whose search takes a while.
   server = answer(-1); const now = performance.now.bind(performance); let t = 0, tries = 0; page.performance = { now: () => (t += 1100) };
   do run("deal(5,0)"); while (run("findBestSquad(-1).proven") && ++tries < 200);

@@ -2141,7 +2141,7 @@ function seatSquad(ts,anyOrder){
 function serverLineup(players,yr){
   return allocateSlots(players.filter(Boolean).map(p=>({...p,sy:p.sy+yr,pickedSlot:undefined})));
 }
-const BEST_MAX_MS=1000;   // give up after this: no proof, no banner
+const BEST_MAX_MS=250;   // give up after this: no proof, no banner
 function findBestSquad(yr){
   const t0=performance.now(), n=rolledGroups.length, budget=effectiveBudget()+1;
   const yours=serverLineup(roster,yr), mine=lineupStrength(yours), sameFive=new Set(roster.filter(Boolean).map(p=>p.key+'|'+p.name));
@@ -2174,7 +2174,7 @@ function findBestSquad(yr){
       if(cost+t.cost+minCost[i+1]>budget)continue;
       let twice=false;for(let k=0;k<i;k++)if(pick[k].id===t.id)twice=true;
       if(twice)continue;
-      if((++looks&1023)===0&&performance.now()-t0>BEST_MAX_MS){late=true;return;}
+      if((++looks&255)===0&&performance.now()-t0>BEST_MAX_MS){late=true;return;}
       pick[i]=t; search(i+1,pts+t.pts,cost+t.cost,at*5+t.pos);
     }
   };
@@ -3123,20 +3123,20 @@ function showResults(){
       ruler={yr:0,wall:lineupStrength(roster),season:yours.strength,bar:warriorsBar(),opponents:pool.flat().map(lineupStrength)};
     }
     // v107: who is best is decided inside findBestSquad, by one ruler for every
-    // five. Its lead over yours in strength is then added to your own strength on
-    // the scale your numbers came from, so the two can be compared and the best
-    // squad can never show less than yours.
+    // five. Its strength is then put on the bar and schedule your numbers came
+    // from. Without the server your own number is that of the seats you see, which
+    // can be a little above what the arranger makes: the best never shows less.
     try{ if(ruler)found=findBestSquad(ruler.yr); }catch(e){ console.warn('[ROULETTE] best-squad search failed:',e); }
+    // The server scored these five with other numbers than this page has (a tab
+    // left open while the data changed): this page can't say what's best there.
+    if(sv&&found&&Math.abs(found.mine-ruler.wall)>1e-6)found=null;
     let opt=null,optRec=null,bestWar=null,samePicks=false;
     if(found&&found.best){
-      opt=found.best; bestWar=wallResult(ruler.wall+found.edge,ruler.bar);
-      const w=winsAgainst(ruler.season+found.edge,ruler.opponents); optRec={w,l:SEASON_GAMES-w};
+      const s=found.mine+found.edge;
+      opt=found.best; bestWar=wallResult(Math.max(ruler.wall,s),ruler.bar);
+      const w=winsAgainst(Math.max(ruler.season,s),ruler.opponents); optRec={w,l:SEASON_GAMES-w};
     }else if(found&&found.proven){
-      // Nothing beats it here. If the server scored these five with other numbers
-      // than this page has (a tab left open while the data changed), that proves
-      // nothing about the server's numbers: no banner.
-      samePicks=!sv||Math.abs(found.mine-sv.lineupStrength)<1e-6;
-      if(samePicks){opt=roster.filter(Boolean);optRec=yours;bestWar=war;}
+      samePicks=true; opt=roster.filter(Boolean); optRec=yours; bestWar=war;
     }
 
     const spent=roster.reduce((s,p)=>s+(p?p.cost:0),0);
