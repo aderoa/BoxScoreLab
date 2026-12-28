@@ -906,7 +906,7 @@ let WAR2016=new Set();   // 2015-16 Warriors, removed from the draftable pool
 let teams=[[],[]], adjusted=[[],[]], teamNames=["YOUR SQUAD","OPPONENT"];
 
 // --- tunable game constants (easy to tweak / move to a config later) ---
-const BUILD      = "v106 · rules screen shows while data.bin loads · 2026-12-22";
+const BUILD      = "v107 · best possible squad proven by exact search · 2026-12-28";
 // Where a shared squad link points. This must be a page that serves THIS game's
 // HTML (it reads the ?sq= payload client-side). Until hoopsmatic.com/73-9 serves
 // this file, shared links will 404 — change this one line back to the GitHub Pages
@@ -1995,63 +1995,17 @@ function simRecord(lineup,gauntlet){
   return {w,l,played,ppg:played?pf/played:0,oppg:played?pa/played:0};
 }
 
-/* ============================================================
-   OPTIMIZER — multiple-choice knapsack over the drawn team-seasons
-   (one player per drawn team-season, maximize total RTG within budget)
-   ============================================================ */
 // Players a human can actually sign from a group: everyone except locked 2015-16
 // Warriors. Cached per group. Display code still uses g.players so the locked
 // Warriors remain visible in the depth chart.
 function draftable(g){return g._draftable||(g._draftable=g.players.filter(p=>!WAR2016.has(p.name)));}
-function optimalLineup(){
-  const groups=rolledGroups;
-  if(!groups.length)return null;
-  const optsByGi=groups.map(draftable);
-  const BU=Math.floor(effectiveBudget()/1e5);
-  let dp=new Float64Array(BU+1).fill(-Infinity);dp[0]=0;
-  const choiceLayers=[],prevLayers=[];
-  for(let gi=0;gi<groups.length;gi++){
-    const opts=optsByGi[gi];
-    const ndp=new Float64Array(BU+1).fill(-Infinity);
-    const choice=new Int32Array(BU+1).fill(-1);
-    const prev=new Int32Array(BU+1).fill(-1);
-    for(let b=0;b<=BU;b++){
-      if(dp[b]===-Infinity)continue;
-      for(let pi=0;pi<opts.length;pi++){
-        const cu=opts[pi].costUnit, nb=b+cu;
-        if(nb>BU)continue;
-        const val=dp[b]+opts[pi].rating;
-        if(val>ndp[nb]){ndp[nb]=val;choice[nb]=pi;prev[nb]=b}
-      }
-    }
-    dp=ndp;choiceLayers.push(choice);prevLayers.push(prev);
-  }
-  // best feasible budget bucket
-  let bestB=-1,bestV=-Infinity;
-  for(let b=0;b<=BU;b++){if(dp[b]>bestV){bestV=dp[b];bestB=b}}
-  if(bestB<0)return null;
-  // reconstruct
-  const chosen=new Array(groups.length);
-  let b=bestB;
-  for(let gi=groups.length-1;gi>=0;gi--){
-    const pi=choiceLayers[gi][b];
-    chosen[gi]=optsByGi[gi][pi];
-    b=prevLayers[gi][b];
-  }
-  return allocateSlots(chosen.map((p,gi)=>({...p,abbr:groups[gi].abbr,meta:resolveGroupMeta(groups[gi])})));
-}
-
 /* ============================================================
-   BEST SQUAD — chosen by SIMULATED RECORD, not raw talent.
-   Maximizing Game Score alone can return an all-guard lineup that
-   the sim (rebounding, rim protection) rightly buries. So we build a
-   pool of affordable lineups — the user's own picks, the talent-optimal
-   knapsack pick, and many rating-weighted random draws — simulate each
-   over the SAME gauntlet, and keep the one that actually wins most.
-   The user's roster is always in the pool, so "best" is never worse
-   than what they signed.
+   BEST SQUAD (v107): an exact search. Every legal five from the drawn
+   team-seasons (one player per team, nobody twice, within the budget left
+   after re-spins) is either scored or ruled out by a limit it cannot pass.
+   One ruler for all of them, yours included: lineupStrength in the
+   arrangement the game server gives a squad.
    ============================================================ */
-const CANDIDATES_WEIGHTED=140, CANDIDATES_RANDOM=40;
 function materializePick(group,p){
   return {name:p.name,sy:p.sy,pos:p.pos,rating:p.rating,cost:p.cost,
           ppg:p.ppg,rpg:p.rpg,apg:p.apg,fgpct:p.fgpct,mpg:p.mpg,winFactor:p.winFactor,abbr:group.abbr,key:group.key,
@@ -2064,33 +2018,6 @@ function weightedPick(opts){
   for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0)return opts[i]}
   return opts[opts.length-1];
 }
-function _topRating(g){let m=-Infinity;for(const p of draftable(g))if(p.rating>m)m=p.rating;return m;}
-function genLineup(mode){
-  // mode: 'weighted' (rating^2-weighted), 'random' (uniform), or 'greedy' (highest rating).
-  // A player is never taken twice within one lineup, even if they appear on two landed teams.
-  const order = mode==='greedy'
-    ? rolledGroups.slice().sort((a,b)=>_topRating(b)-_topRating(a))   // claim the strongest teams first
-    : shuffle(rolledGroups.slice());
-  const mins=order.map(g=>Math.min.apply(null,draftable(g).map(p=>p.cost)));
-  const suffix=new Array(order.length+1).fill(0);
-  for(let i=order.length-1;i>=0;i--)suffix[i]=suffix[i+1]+mins[i];
-  let rem=effectiveBudget();const chosen={};const used=new Set();
-  for(let i=0;i<order.length;i++){
-    const g=order[i];
-    const cap=rem-suffix[i+1];               // leave enough for the cheapest in remaining groups
-    let list=draftable(g).filter(p=>!used.has(normName(p.name)));
-    if(!list.length)list=draftable(g);       // safety; cannot really happen with <=5 picks
-    const aff=list.filter(p=>p.cost<=cap+1);
-    const pool=aff.length?aff:[list.reduce((a,b)=>a.cost<b.cost?a:b)];
-    const p = mode==='weighted' ? weightedPick(pool)
-            : mode==='greedy'   ? pool.reduce((a,b)=>b.rating>a.rating?b:a)
-            :                     pool[Math.floor(Math.random()*pool.length)];
-    chosen[g.key]=p;used.add(normName(p.name));rem-=p.cost;
-  }
-  return allocateSlots(rolledGroups.map(g=>materializePick(g,chosen[g.key])));
-}
-// Average a lineup's record over several gauntlets, scaled back to one season.
-// Sampling over multiple schedules removes most of the single-run variance.
 // ---- Deterministic expected-performance model (no RNG) ----
 // A lineup's strength is its talent points + balance modifier. Against an
 // opponent, the expected scoring margin is (myStrength - oppStrength); the
@@ -2142,83 +2069,135 @@ function avgRecord(lineup,gauntlets){
   const w82=Math.round(w/played*SEASON_GAMES);
   return {w:w82,l:SEASON_GAMES-w82,played,ppg:pf/played,oppg:pa/played};
 }
-// Selection-only penalty: how far the WORST-placed player sits from their
-// natural position. lineupBalance's own misfit penalty tops out at a small,
-// capped amount (-3.0 total) that a handful of elite RTG points can easily
-// outweigh — which is how a search over ~181 candidates could end up crowning
-// a lineup with a true center at point guard just because the combined talent
-// was high enough. This is steep on purpose and applies ONLY to which
-// candidate gets picked as "the best squad" — it does not touch
-// lineupBalance itself or the displayed win-loss record, which stays
-// consistent with how every other team's record is computed.
-const SELECTION_MISFIT_STEPS=[0, 0, 1.5, 5, 10];
-function selectionMisfitPenalty(lineup){
-  let total=0;
-  for(let i=0;i<lineup.length;i++){
-    const p=lineup[i]; if(!p)continue;
-    const slot=(typeof p.slot==='number')?p.slot:i;
-    const nat=(p.pos>=0&&p.pos<5)?p.pos:slot;
-    total+=SELECTION_MISFIT_STEPS[Math.min(4,Math.abs(slot-nat))];
+// The server arranges a squad with allocateSlots too, but without the column a
+// player was drafted from, and set 1 of its numbers looks positions up by the
+// season's START year (yr -1; the page and set 2 use the END year, yr 0).
+// Seat costs are the ones allocateSlots adds up, worked out once per player.
+const _seatCache=[new Map(),new Map()];   // [yr 0, yr -1]
+function seatTraits(p,yr){
+  const cache=_seatCache[yr?1:0];
+  let t=cache.get(p);
+  if(!t){
+    const q=yr?{...p,sy:p.sy+yr}:p, car=careerPos(q), nat=naturalPos(q), seat=[0,0,0,0,0];
+    for(let s=0;s<5;s++)seat[s]=1000*Math.max(0,Math.abs(s-car)-1)-(s===nat?50:0);
+    t={p, id:normName(p.name), seat, ht:heightOf(q), rma:rebRate(q)-astRate(q),
+       pos:p.pos, pts:TALENT_PTS*p.rating, cost:p.cost};
+    cache.set(p,t);
   }
-  return total;
+  return t;
 }
-const FINALISTS=6, EXTRA_GAUNTLETS=2;
-function findBestSquad(gauntlet){
-  const seen=new Set(),cands=[];
-  const keyOf=l=>l.filter(Boolean).map(p=>p.name).slice().sort().join("|");
-  // A legal squad can't roster the same player twice (even from two different landed
-  // team-seasons), so any candidate with a repeated player is rejected outright.
-  const noDup=l=>{const s=new Set();for(const p of l){if(!p)continue;const n=normName(p.name);if(s.has(n))return false;s.add(n);}return true;};
-  const add=l=>{if(!l||l.filter(Boolean).length<rolledGroups.length)return;if(!noDup(l))return;const k=keyOf(l);if(seen.has(k))return;seen.add(k);cands.push(l)};
-  add(roster);
-  add(optimalLineup());
-  add(genLineup('greedy'));
-  for(let i=0;i<CANDIDATES_WEIGHTED;i++)add(genLineup('weighted'));
-  for(let i=0;i<CANDIDATES_RANDOM;i++)add(genLineup('random'));
-
-  const rosterKey=keyOf(roster);
-  const pool=[gauntlet];
-  for(let i=0;i<EXTRA_GAUNTLETS;i++)pool.push(buildGauntlet());
-  // DETERMINISTIC selection: a lineup's strength (talent points + balance) is
-  // luck-free, so the best squad is simply the highest-strength candidate. The
-  // misfit penalty steers away from severely-scattered-but-talented lineups,
-  // but it's a SELECTION preference only, not a performance claim — it must
-  // never cause the search to recommend a candidate whose RAW (unpenalized)
-  // strength is actually lower than the user's own roster, since that would
-  // mean showing "the best you could've signed" performing worse than what
-  // they actually built, exactly backwards from the whole point of the panel.
-  // So every candidate is gated against the user's own raw strength FIRST;
-  // the penalty only breaks ties/preferences among candidates that clear it.
-  const userRawStr=lineupStrength(roster);
-  let best=null,bestStr=-Infinity,bestRec=null,yoursRec=null;
-  for(const c0 of cands){
-    // Canonicalize FIRST: evaluate every candidate in the exact arrangement
-    // allocateSlots would give it — the same arrangement the results screen
-    // displays and computes the Warriors win% from. Gating on the raw
-    // as-generated arrangement (which can be stronger than the arranged one,
-    // since allocateSlots prioritizes career-stretch over pure balance) let a
-    // candidate clear the floor at one strength and then DISPLAY at a lower
-    // one — which is how "best squad would win 14.68%" could show right
-    // under a user's own 15.12%.
-    const c=allocateSlots(c0.filter(Boolean));
-    const rawStr=lineupStrength(c);
-    const str=rawStr-selectionMisfitPenalty(c);
-    const rec=expectedRecord(c,pool);
-    if(keyOf(c)===rosterKey)yoursRec=rec;
-    if(rawStr>=userRawStr-1e-9 && str>bestStr){bestStr=str;best=c;bestRec=rec}
+function seatOrders(n){   // every way to seat n players, in the order allocateSlots tries them
+  const out=[],cur=[],used=[false,false,false,false,false];
+  (function rec(i){
+    if(i===n){out.push(cur.slice());return;}
+    for(let s=0;s<5;s++){if(used[s])continue;used[s]=true;cur[i]=s;rec(i+1);used[s]=false;}
+  })(0);
+  return out;
+}
+const _seatOrders={3:seatOrders(3),4:seatOrders(4),5:seatOrders(5)};
+// lineupBalance, from positions and seats alone.
+function seatBalance(ts,seats){
+  const n=ts.length; let adj=0,right=0,pg=0,wing=0,big=0;
+  for(let i=0;i<n;i++){
+    const pos=ts[i].pos,d=Math.abs(seats[i]-pos);
+    adj-=SLOT_MISFIT[d]; if(!d)right++;
+    if(pos===0)pg++;else if(pos<3)wing++;else big++;
   }
-  if(!yoursRec)yoursRec=expectedRecord(roster,pool);
-  if(!best){best=roster;bestRec=yoursRec;}   // nothing cleared the floor — fall back to the user's own
-  // Success = same exact players OR a different combination that lands on the
-  // identical displayed record. A different five that ties your win-loss
-  // count didn't actually find something BETTER — showing it as if it did
-  // is misleading, since the number the user sees is the record, not the
-  // underlying floating-point strength that broke the tie internally.
-  const sameAsYours = best && (keyOf(best)===rosterKey || (bestRec && yoursRec && bestRec.w===yoursRec.w));
-  // Unambiguous name-only match, exposed separately from sameAsYours above —
-  // showResults needs this one specifically (see v95 fix note there).
-  const sameFive = !!(best && keyOf(best)===rosterKey);
-  return {best,bestRec,yoursRec,sameAsYours,sameFive};
+  if(n===5&&right===5)adj+=1.5;
+  if(!pg)adj-=0.7; if(!wing)adj-=0.7; if(!big)adj-=1.0;
+  return Math.max(-3.0,Math.min(1.5,adj));
+}
+// The seats allocateSlots picks for these players in this order. When several
+// arrangements are equally good to it, the order decides, and a player sets the
+// order by swapping seats. anyOrder: the strongest of them, because that squad
+// could have been sent that way.
+function seatSquad(ts,anyOrder){
+  const n=ts.length, bigger=[]; let even=false;
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){
+    const x=ts[a],y=ts[b];
+    if(x.ht!=null&&y.ht!=null&&Math.abs(x.ht-y.ht)>2)bigger.push(x.ht>y.ht);
+    else{ if(x.rma===y.rma)even=true; bigger.push(x.rma>y.rma); }
+  }
+  if(anyOrder&&(n<5||even)){   // too few or too alike for the shortcut below: try every order
+    let best=null;
+    (function rec(k,arr){
+      if(k===n){const r=seatSquad(arr,false);if(!best||r.bal>best.bal)best={bal:r.bal,ts:arr.slice(),seats:r.seats};return;}
+      for(let i=k;i<n;i++){[arr[k],arr[i]]=[arr[i],arr[k]];rec(k+1,arr);[arr[k],arr[i]]=[arr[i],arr[k]];}
+    })(0,ts.slice());
+    return best;
+  }
+  let low=Infinity,seats=null,bal=0;
+  for(const cur of _seatOrders[n]){
+    let c=0,k=0;
+    for(let i=0;i<n;i++)c+=ts[i].seat[cur[i]];
+    if(c-10>low)continue;   // the ten pairs below take off 1 each at most
+    for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if((cur[a]>cur[b])===bigger[k++])c--;
+    if(c<low){low=c;seats=cur;bal=seatBalance(ts,cur);}
+    else if(anyOrder&&c===low){const b=seatBalance(ts,cur);if(b>bal){bal=b;seats=cur;}}
+  }
+  return {bal,ts,seats};
+}
+// These players as the server would score them, sent in seat order as roster is.
+function serverLineup(players,yr){
+  return allocateSlots(players.filter(Boolean).map(p=>({...p,sy:p.sy+yr,pickedSlot:undefined})));
+}
+const BEST_MAX_MS=1000;   // give up after this: no proof, no banner
+function findBestSquad(yr){
+  const t0=performance.now(), n=rolledGroups.length, budget=effectiveBudget()+1;
+  const yours=serverLineup(roster,yr), mine=lineupStrength(yours), sameFive=new Set(roster.filter(Boolean).map(p=>p.key+'|'+p.name));
+  const base=teamTalentPts(0);
+  // Teams with the fewest players first, each team's best player first.
+  const lists=rolledGroups.map(g=>draftable(g).map(p=>{const t=seatTraits(p,yr);t.key=g.key;t.group=g;return t;}).sort((a,b)=>b.pts-a.pts))
+    .sort((a,b)=>a.length-b.length);
+  // What the teams still to come cost at least, and add at most.
+  const minCost=new Array(n+1).fill(0), maxPts=new Array(n+1).fill(0);
+  for(let i=n-1;i>=0;i--){minCost[i]=minCost[i+1]+Math.min(...lists[i].map(t=>t.cost));maxPts[i]=maxPts[i+1]+lists[i][0].pts;}
+  // The best balance these positions allow in any seats: never less than what seatSquad gives.
+  const balMax=new Float64Array(3125).fill(NaN);
+  const topBalance=(ts,at)=>{
+    if(balMax[at]!==balMax[at]){let m=-Infinity;for(const cur of _seatOrders[n])m=Math.max(m,seatBalance(ts,cur));balMax[at]=m;}
+    return balMax[at];
+  };
+  const pick=new Array(n); let best=null, bar=mine+1e-9, looks=0, late=false, score=false;
+  const search=(i,pts,cost,at)=>{
+    if(i===n){
+      const limit=base+pts+topBalance(pick,at);
+      if(limit<=bar)return;
+      if(pick.every(t=>sameFive.has(t.key+'|'+t.p.name)))return;
+      if(!score){bar=limit;best=pick.slice();return;}
+      const r=seatSquad(pick.slice(),true), str=base+pts+r.bal;
+      if(str>bar){bar=str;best=r;}
+      return;
+    }
+    for(const t of lists[i]){
+      if(late||base+pts+t.pts+maxPts[i+1]+1.5<=bar)return;   // and so for everyone after him
+      if(cost+t.cost+minCost[i+1]>budget)continue;
+      let twice=false;for(let k=0;k<i;k++)if(pick[k].id===t.id)twice=true;
+      if(twice)continue;
+      if((++looks&1023)===0&&performance.now()-t0>BEST_MAX_MS){late=true;return;}
+      pick[i]=t; search(i+1,pts+t.pts,cost+t.cost,at*5+t.pos);
+    }
+  };
+  // First the five with the highest limit, to have a strong one to beat early on.
+  search(0,0,0,0);
+  if(best&&!late){
+    const first=seatSquad(best,true), str=base+best.reduce((s,t)=>s+t.pts,0)+first.bal;
+    bar=mine+1e-9; best=null; if(str>bar){bar=str;best=first;}
+    score=true; search(0,0,0,0);
+  }
+  if(late)return {proven:false,yours,mine,best:null,edge:0};
+  if(!best)return {proven:true,yours,mine,best:null,edge:0};
+  const lineup=best.ts.map((t,k)=>({...materializePick(t.group,t.p),slot:best.seats[k]})).sort((a,b)=>a.slot-b.slot);
+  return {proven:true,yours,mine,best:lineup,edge:lineupStrength(lineup)-mine};
+}
+// Expected wins for a strength against a schedule given as opponents' strengths.
+function winsAgainst(strength,opponents){
+  let sum=0;for(const o of opponents)sum+=winProb(strength,o);
+  return Math.round(sum/opponents.length*SEASON_GAMES);
+}
+function wallResult(strength,bar){
+  const gap=strength-bar;   // raw per-game differential (yours minus theirs)
+  return {winPct:normCdf(gap*WALL_GAP_SCALE/GAME_SD),margin:gap*DISPLAY_GAP_SCALE};
 }
 
 /* ============================================================
@@ -2267,22 +2246,32 @@ function _sampleTeamStrength(){
     const cap=rem-suffix[i+1];
     const aff=lists[i].filter(p=>p.cost<=cap+1);
     const pool=aff.length?aff:[lists[i].reduce((a,b)=>a.cost<b.cost?a:b)];
-    const p=weightedPick(pool);chosen.push({...p});rem-=p.cost;
+    const p=weightedPick(pool);chosen.push(p);rem-=p.cost;
   }
-  return lineupStrength(allocateSlots(chosen));
+  // v107: same numbers as lineupStrength(allocateSlots(chosen)), several times as fast.
+  return teamTalentPts(teamTalent(chosen))+seatSquad(chosen.map(p=>seatTraits(p,0)),false).bal;
 }
 function warriorsBar(){
-  if(_warBar!=null)return _warBar;
+  for(const _ of _barSteps());
+  return _warBar;
+}
+// v107: the same work in short turns, so the page keeps moving meanwhile. Only
+// needed when the server doesn't answer: its own bar comes with the result.
+async function warriorsBarReady(){
+  let t=performance.now();
+  for(const _ of _barSteps())if(performance.now()-t>12){await new Promise(r=>setTimeout(r,0));t=performance.now();}
+}
+function* _barSteps(){
+  if(_warBar!=null)return;
   const N=3000;let sum=0,sum2=0,n=0;
-  for(let i=0;i<N;i++){const s=_sampleTeamStrength();if(s==null)continue;sum+=s;sum2+=s*s;n++;}
+  for(let i=0;i<N;i++){if(i%20===19)yield;const s=_sampleTeamStrength();if(s==null)continue;sum+=s;sum2+=s*s;n++;}
   const real=lineupStrength(warriorsFive());
-  if(!n){_warBar=real;return _warBar;}
+  if(!n){_warBar=real;return;}
   const mu=sum/n,sd=Math.sqrt(Math.max(0,sum2/n-mu*mu));
   // the wall is the harder of (search-calibrated drawn-team bar, the Warriors' own
   // five), so it is never weaker than the real team, and beating it — even via the
   // best-squad SEARCH, not just a lone draw — stays a genuine ~1-in-1000 feat.
   _warBar=Math.max(mu+WARRIORS_Z*sd,real);
-  return _warBar;
 }
 // WALL_GAP_SCALE controls how STEEPLY win% falls off as you move below the wall.
 // It does NOT move the 50%-crossing point (that's warriorsBar/WARRIORS_Z) — so
@@ -2310,8 +2299,7 @@ const WALL_GAP_SCALE=1.5;
 // typical bad-team margins clearly under that line.
 const DISPLAY_GAP_SCALE=1.1;
 function vsWarriors(lineup){
-  const gap=lineupStrength(lineup)-warriorsBar();   // raw per-game differential (yours minus theirs)
-  return {winPct:normCdf(gap*WALL_GAP_SCALE/GAME_SD),margin:gap*DISPLAY_GAP_SCALE};
+  return wallResult(lineupStrength(lineup),warriorsBar());
 }
 // Their five in the recognizable Death Lineup order (Green as the small-ball 5).
 // Any unexpected pick falls to the end, ordered by height.
@@ -3003,9 +2991,10 @@ async function lbInit(pct,record,isPerfect,token){
   if(isPerfect&&perfPanel){
     try{
       const nm=playerName();
-      const r=await fetch(_lbBase()+'/perfect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:playerId(),name:nm||'',handle:playerHandle()||''})});
+      const r=await fetch(_lbBase()+'/perfect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:playerId(),name:nm||'',handle:playerHandle()||'',exact:true,token:token||''})});   // v107: exact = proven by search
       const d=await r.json();
       if(d&&d.perfect){
+        window.__perfectSent=true;
         _lbBoard.perfect=d.perfect; lbRenderPerfect(perfPanel,d.perfect);
         // lbRenderPerfect replaces the panel outright, wiping the rank line
         // /board already added above — re-add it from this fresher data
@@ -3016,7 +3005,7 @@ async function lbInit(pct,record,isPerfect,token){
           const isTop3=w=>d.rank[w]&&d.rank[w].rank<=3;
           if(isTop3('day')||isTop3('week')||isTop3('alltime')){
             lbShowClaimGate(perfPanel, async(typedName,typedHandle)=>{
-              const r2=await fetch(_lbBase()+'/perfect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:playerId(),name:typedName,handle:typedHandle||''})});
+              const r2=await fetch(_lbBase()+'/perfect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:playerId(),name:typedName,handle:typedHandle||'',renameOnly:true})});   // v107: a name, not a second squad
               const d2=await r2.json();
               if(d2&&d2.perfect){ _lbBoard.perfect=d2.perfect; lbRenderPerfect(perfPanel,d2.perfect); return !d2.error; }
               return false;
@@ -3029,8 +3018,11 @@ async function lbInit(pct,record,isPerfect,token){
 }
 // Personal tally of best-possible-squad games, kept on the device (works on the
 // live site; localStorage is only off-limits inside Claude artifacts).
-function perfectCount(){try{return parseInt(localStorage.getItem('h99_perfect')||'0',10)||0;}catch(e){return 0;}}
-function bumpPerfect(){try{const n=perfectCount()+1;localStorage.setItem('h99_perfect',String(n));return n;}catch(e){return 0;}}
+// v107: a new count. The one before (h99_perfect) included squads that were not
+// the best possible; it stays on the device, untouched and no longer shown.
+function oldPerfectCount(){try{return parseInt(localStorage.getItem('h99_perfect')||'0',10)||0;}catch(e){return 0;}}
+function perfectCount(){try{return parseInt(localStorage.getItem('h99_perfect_v2')||'0',10)||0;}catch(e){return 0;}}
+function bumpPerfect(){try{const n=perfectCount()+1;localStorage.setItem('h99_perfect_v2',String(n));return n;}catch(e){return 0;}}
 // ── Server-authoritative verification (v100) ──
 // Sends the five picks to the gameserver, which recomputes the score itself
 // and returns it signed. Nothing here asserts a result any more — the browser
@@ -3104,28 +3096,47 @@ function showResults(){
   // purely sync — it now awaits the server's verification too, which the
   // spinner already covers)
   setTimeout(async ()=>{
-    const gauntlet=buildGauntlet();
-    const found=findBestSquad(gauntlet);
-    let opt=found.best, optRec=found.bestRec;
-    const yoursRec=found.yoursRec;
-    let yours=yoursRec||expectedRecord(roster,[gauntlet]);
     // Server's numbers become the ones DISPLAYED as well as submitted. The
     // client re-samples its Warriors wall every session while the server's is
     // fixed and shared, so the two disagree slightly — and a player
     // screenshotting one set while the leaderboard stores another is exactly
-    // the "scores don't match" complaint this change exists to end. This sits
-    // above gradeFor(yours.w) on purpose, so the grade badge comes from the
-    // same record that gets shown.
-    let __srvWar=null,__srvToken=null,__srvBest=null;
-    {
-      const sv=await verifyWithServer(roster);
-      if(sv&&sv.record&&sv.vsWarriors){
-        __srvToken=sv.token||null;
-        window.__srvTokenTs=Date.now();   // v101: for the stale-token re-verify at claim time
-        if(sv.bestPossible)__srvBest=!!sv.bestPossible.isBestPossible;
-        __srvWar={winPct:sv.vsWarriors.winPct/100,margin:sv.vsWarriors.margin};
-        yours=Object.assign({},yours,{w:sv.record.w,l:sv.record.l,ppg:sv.record.ppg,oppg:sv.record.oppg});
+    // the "scores don't match" complaint this change exists to end.
+    let yours,war,__srvToken=null,ruler=null,found=null;
+    const sv=await verifyWithServer(roster);
+    if(sv&&sv.record&&sv.vsWarriors){
+      __srvToken=sv.token||null;
+      window.__srvTokenTs=Date.now();   // v101: for the stale-token re-verify at claim time
+      yours=sv.record;
+      war={winPct:sv.vsWarriors.winPct/100,margin:sv.vsWarriors.margin};
+      // v107: the server's own bar and schedule, for the best squad. An older
+      // server doesn't send them: then nothing is said about a best squad.
+      const sc=sv.scale;
+      if(sc&&Number.isFinite(sc.bar)&&Array.isArray(sc.opponents)&&sc.opponents.length&&Number.isFinite(sv.lineupStrength)){
+        ruler={yr:sc.seasonYear==='start'?-1:0,wall:sv.lineupStrength,season:sv.lineupStrength,bar:sc.bar,opponents:sc.opponents};
       }
+    }else{
+      // No answer: the page's own numbers for both squads.
+      const pool=[buildGauntlet(),buildGauntlet(),buildGauntlet()], arranged=allocateSlots(roster);
+      yours=expectedRecord(arranged,pool);
+      await warriorsBarReady();
+      war=vsWarriors(roster);
+      ruler={yr:0,wall:lineupStrength(roster),season:yours.strength,bar:warriorsBar(),opponents:pool.flat().map(lineupStrength)};
+    }
+    // v107: who is best is decided inside findBestSquad, by one ruler for every
+    // five. Its lead over yours in strength is then added to your own strength on
+    // the scale your numbers came from, so the two can be compared and the best
+    // squad can never show less than yours.
+    try{ if(ruler)found=findBestSquad(ruler.yr); }catch(e){ console.warn('[ROULETTE] best-squad search failed:',e); }
+    let opt=null,optRec=null,bestWar=null,samePicks=false;
+    if(found&&found.best){
+      opt=found.best; bestWar=wallResult(ruler.wall+found.edge,ruler.bar);
+      const w=winsAgainst(ruler.season+found.edge,ruler.opponents); optRec={w,l:SEASON_GAMES-w};
+    }else if(found&&found.proven){
+      // Nothing beats it here. If the server scored these five with other numbers
+      // than this page has (a tab left open while the data changed), that proves
+      // nothing about the server's numbers: no banner.
+      samePicks=!sv||Math.abs(found.mine-sv.lineupStrength)<1e-6;
+      if(samePicks){opt=roster.filter(Boolean);optRec=yours;bestWar=war;}
     }
 
     const spent=roster.reduce((s,p)=>s+(p?p.cost:0),0);
@@ -3133,61 +3144,11 @@ function showResults(){
     const g=gradeFor(yours.w);
 
     // 73-9 Warriors wall
-    const war=__srvWar||vsWarriors(roster);
     const fmtPct=p=>{const v=p*100;return v<0.01?'<0.01%':v.toFixed(2)+'%';};
     const winPctStr=fmtPct(war.winPct);
     const marginStr=(war.margin>=0?'+':'')+war.margin.toFixed(1)+' pts/game';
     const beatWall=war.margin>0;
     const warFive=warriorsFiveNames();
-    // opt comes back from findBestSquad already in its final arrangement —
-    // re-running allocateSlots here re-shuffled the fallback case (the user's
-    // own roster, possibly hand-dragged into a stronger arrangement than the
-    // auto-arranger would pick) into a WEAKER arrangement, displaying a
-    // "best possible" win% below the user's own actual number.
-    let bestWar=opt?vsWarriors(opt):null;
-    // SAFETY CLAMP (v89): the floor in findBestSquad is supposed to make this
-    // impossible — verified twice on real, live rosters. But reader reports
-    // keep surfacing a still-unreproduced case where "best possible" shows
-    // worse than what the user actually built. Rather than keep telling users
-    // that's the best they could've signed when it demonstrably isn't, fall
-    // back to their own roster whenever this is detected. Both conditions
-    // below are false whenever the floor is actually holding, so this changes
-    // nothing in the normal case — it's a last-resort correction, not a fix
-    // for whatever the real cause turns out to be. Still logs either way.
-    if((bestWar && bestWar.winPct < war.winPct - 1e-9) || (optRec && optRec.w < yours.w)){
-      console.warn('[ROULETTE] best-possible was worse than the user\'s own — clamped for display, send Jorge this line',
-        {build:BUILD, yourWinPct:war.winPct, bestWinPct:bestWar?bestWar.winPct:null,
-         yourRec:yours, bestRecBeforeClamp:optRec, yourStrength:lineupStrength(roster),
-         bestStrengthBeforeClamp:opt?lineupStrength(opt):null});
-      opt=roster; optRec=yours; bestWar=war;
-    }
-    // FIX (v95): found.sameFive means the "best" candidate is the exact same
-    // five players as the user's own roster, just arranged differently —
-    // allocateSlots re-canonicalizes every candidate (including the user's
-    // own) by pickedSlot hint, which a manual drag or tap-swap afterward
-    // never updates. That's not a different, better recommendation, it's the
-    // same talent pool the auto-arranger would have laid out. The old
-    // sameAsYours check used to catch this by name match alone; my last pass
-    // at samePicks (fixing a real, different bug, the banner disagreeing with
-    // the displayed %) replaced that with a pure win%-comparison and dropped
-    // the name-match case entirely, which is what let this regress. Force the
-    // display back to the user's own arrangement here too, so "best squad"
-    // never shows a different-looking lineup for the identical five players.
-    if(found.sameFive && opt!==roster){ opt=roster; optRec=yours; bestWar=war; }
-    // ADDED 2026-07-17: a reader reported their squad "won just as many games
-    // and cost less" than what showed as best-possible — a genuinely
-    // different five that ties the user's own season record (not just the
-    // Warriors %) wasn't being treated as flawless, so it displayed as a
-    // separate, not-obviously-better recommendation instead of a tie. Same
-    // treatment as sameFive above: an exact win-loss tie forces the display
-    // back to the user's own squad too.
-    const sameRecord = !!(optRec && optRec.w===yours.w && optRec.l===yours.l);
-    if(sameRecord && opt!==roster){ opt=roster; optRec=yours; bestWar=war; }
-    // "Best possible squad!" fires on an exact name match OR an exact record
-    // tie OR the displayed metric tying/losing — covers the original
-    // record-vs-% mismatch, the arrangement-only case, and this one, without
-    // reintroducing any of them.
-    const samePicks = (__srvBest!==null) ? __srvBest : (found.sameFive || sameRecord || !bestWar || bestWar.winPct <= war.winPct + 1e-9);
     const warNote=beatWall
       ? 'You cracked the wall. Only about 1 in 1,000 drawn teams beats the 2015-16 Warriors.'
       : 'Beating them takes a top 0.1% team. You are '+(-war.margin).toFixed(1)+' pts/game short.';
@@ -3210,8 +3171,9 @@ function showResults(){
     html+=warPanel;
     if(samePicks){
       const pc=bumpPerfect();
-      const tail = pc>1 ? ('That\u2019s <b>'+pc+'</b> best-possible squads you\u2019ve built on this device, all-time.')
-                        : 'Your first best-possible squad.';
+      const again = oldPerfectCount()>0 ? ' since this count restarted' : '';   // v107
+      const tail = pc>1 ? ('That\u2019s <b>'+pc+'</b> best-possible squads you\u2019ve built on this device'+again+'.')
+                        : 'Your first best-possible squad'+again+'.';
       html='<div class="perfect-callout">\u2605 Best possible squad! No five from your team-seasons beats it. '+tail+'</div>'+html;
     }
     if(window.__CHALLENGE__) html+='<div id="chPanel" class="war-panel ch-panel"><div class="war-hdr">Friend challenge</div><div class="ch-h2h lb-loading">Checking the latest round\u2026</div></div>';
@@ -3242,8 +3204,7 @@ function showResults(){
         squadRowsHTML(opt,null)+
         (samePicks
           ? '<div class="perfect">★ Nobody from your five team-seasons sims better — flawless drafting ★</div>'
-          : (bestSquadExplanation(roster,opt,yours,optRec)
-             || '<div class="opt-note">The best-performing lineup we found from the exact five team-seasons you drew, within '+fmtM(effectiveBudget())+'. We simulated your picks against many affordable alternatives over the same schedule — this one won the most.</div>'))+
+          : bestSquadExplanation(found.yours.filter(Boolean),opt,yours,optRec))+
         '</div>';
     }
 
@@ -3287,7 +3248,7 @@ function showResults(){
     html+='<div style="text-align:center;font-size:10px;color:#4a4a6a;margin-top:14px;font-family:monospace;letter-spacing:.5px">build '+BUILD.split(' \u00b7 ')[0]+'</div>';
     el.innerHTML=html;
     el.classList.remove("res-pending");
-    window.__LAST_WP__=winPctStr;
+    window.__LAST_WP__=winPctStr; window.__perfectSent=false;
     if(window.__CHALLENGE__){ try{ renderChallengePanel(winPctStr); }catch(e){} }
     try{ lbInit(war.winPct*100, yours.w+'\u2013'+yours.l, samePicks, __srvToken); }catch(e){}
     const vfyBtn=document.getElementById('vfyRetry');
@@ -3299,7 +3260,7 @@ function showResults(){
         __srvToken=sv.token; window.__srvTokenTs=Date.now();
         const warn=document.getElementById('vfyWarn');
         if(warn){ warn.style.borderColor='#4dff9a66'; warn.innerHTML='<div style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:12px;color:#7dffb0">\u2713 Verified \u2014 score submitted to the leaderboard</div>'; }
-        try{ lbInit(war.winPct*100, yours.w+'\u2013'+yours.l, samePicks, __srvToken); }catch(e){}
+        try{ lbInit(war.winPct*100, yours.w+'\u2013'+yours.l, samePicks&&!window.__perfectSent, __srvToken); }catch(e){}   // v107: never the same squad twice
       }else{
         vfyBtn.disabled=false; vfyBtn.textContent='Retry verification';
         if(msg) msg.textContent='Still blocked \u2014 check your blocker settings and try again.';
