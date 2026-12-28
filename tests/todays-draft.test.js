@@ -30,15 +30,15 @@ test("no literal tag that the Worker or the generators look for", () => {
 
 const el = () => { const e = { dataset: {}, style: {}, innerHTML: "", textContent: "", hidden: false, classList: { add() {}, remove() {}, contains: () => false, toggle() {} },
   setAttribute() {}, getAttribute: () => null, addEventListener() {}, appendChild() {}, focus() {}, contains: () => false, querySelector: () => null, isConnected: true }; return e; };
-function page(server, now) {
+function page(server, now, open = () => [200, { day: DAY, now }]) {
   const store = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem(k, v) { m[k] = String(v); }, removeItem(k) { delete m[k]; } }; };
   const ids = {}, doc = { documentElement: { classList: { contains: () => true } }, body: el(), visibilityState: "visible", activeElement: null, addEventListener() {},
-    getElementById: k => (k === "dtfOffer" ? null : ids[k] || (ids[k] = el())), querySelector: () => null, querySelectorAll: () => [], createElement: el };
+    getElementById: k => (k === "dtfOffer" || k === "dtfCardGo" ? null : ids[k] || (ids[k] = el())), querySelector: () => null, querySelectorAll: () => [], createElement: el };
   const asked = [];
-  const box = { document: doc, location: { search: "?draftpreview=1", hostname: "hoopsmatic.com" }, localStorage: store(), sessionStorage: store(), navigator: { onLine: true },
+  const box = { document: doc, location: { search: "", pathname: "/dream-team-game", hostname: "hoopsmatic.com" }, localStorage: store(), sessionStorage: store(), navigator: { onLine: true },
     window: { addEventListener() {}, scrollTo() {} }, console, AbortController, Intl, JSON, Math, Date: class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } },
     setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 1)), clearTimeout, setInterval() {}, clearInterval() {},
-    fetch: async (u, o) => { const b = o.body ? JSON.parse(o.body) : null, w = u.split("/").pop(); asked.push([w, b]); const a = server(w, b, asked.length); if (!a) throw new Error("gone"); return { status: a[0], json: async () => a[1] }; } };
+    fetch: async (u, o) => { if (u.endsWith("/open")) { asked.push(["open"]); const a = open(); if (!a) throw new Error("gone"); return { status: a[0], json: async () => a[1] }; } const b = o.body ? JSON.parse(o.body) : null, w = u.split("/").pop(); asked.push([w, b]); const a = server(w, b, asked.length); if (!a) throw new Error("gone"); return { status: a[0], json: async () => a[1] }; } };
   const ctx = vm.createContext(box);
   vm.runInContext(`let DT = null; const DT_SQUAD = 12, DT_BOARD = 5, DT_VISIBLE = 5, DT_COUNTDOWN = 20, DT_TARGET = { G: 5, F: 4, C: 3 };
     const DT_CLUE_LABELS = ["A","B","C","D","E"], DT_CLUE_SHORT = DT_CLUE_LABELS, dtlbEsc = String, dtlbId = () => "device-one", dtIsPhone = () => false;
@@ -97,4 +97,19 @@ test("the page holds back what the server would refuse", async () => {
 test("server down: it says to try again later, and nothing is left open", async () => {
   const p = page(() => null, NOW);
   await p.run("dtfOpen()"); assert.equal(p.run("DTFS"), null); assert.match(p.run("DTF.msg"), /try again later/); assert.equal(p.run("DTF.opening"), false);
+});
+
+test("the server says open or closed; the answer is remembered through an outage", async () => {
+  let says = [404, { error: "not found" }];
+  const p = page((w, b) => says[0] === 404 ? says : w === "start" ? [200, { day: DAY, now: NOW, draft: draft(0) }] : [200, { day: DAY, draft: draft(b.n + 1) }], NOW, () => says);
+  const on = () => p.run("DTF.on");
+  assert.equal(on(), false, "nothing shows before the server has said it is open"); await wait(); assert.equal(on(), false);
+  assert.equal(p.run("dtfCardHtml()"), "");
+  says = [200, { day: DAY, now: NOW }]; await p.run("dtfAskOpen()"); assert.equal(on(), true);
+  says = [503, {}]; await p.run("dtfAskOpen()"); assert.equal(on(), true, "an error is not a closure");
+  says = null; await p.run("dtfAskOpen()"); assert.equal(on(), true, "nor is an outage");
+  says = [200, { day: DAY, now: NOW }]; await p.run("dtfOpen()"); assert.equal(p.run("DTFS.phase"), "board");
+  says = [404, { error: "not found" }]; p.run("dtfTap('cc'); dtfTap('cc')"); await wait();
+  assert.equal(p.asked.filter(a => a[0] === "move").length, 1, "closed in the middle: not sent again");
+  assert.equal(p.run("DTFS.shut"), true); assert.equal(on(), false); assert.equal(p.run("localStorage.getItem('dtf_on_v1')"), "0");
 });

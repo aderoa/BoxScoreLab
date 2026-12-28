@@ -1046,6 +1046,7 @@ body.dt-board .hm-next, body.dt-board .hm-strip { display: none; }
 .dtf-link{font:inherit;font-size:.8rem;min-height:44px;padding:0 10px;background:none;border:none;color:#a9c8ff;text-decoration:underline;cursor:pointer}
 .dtf-link:hover{color:#fff}
 .dtf-offer p.dtf-msg:empty{display:none}
+.dtf-shut{max-width:640px;margin:0 auto 16px;font-size:.86rem;line-height:1.55;color:#ffc46b;text-align:center}
 .dtf-offer p.dtf-msg,.dtf-err{color:#ffc46b}
 #blitzMode.dtf button:focus-visible,#blitzMode.dtf input:focus-visible,#blitzMode.dtf h2:focus-visible,.dtf-offer button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dtf-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1212,15 +1213,43 @@ if(document.documentElement.classList.contains("dt-early"))document.body.classLi
    make_studio.py cut it), and without it this file is the game as it was. */
 var DTF={on:false,opening:false,msg:""};
 (function(){
-  var LIVE=false;   // true opens today's draft to everyone; until then ?draftpreview=1
-  var q=location.search,host=location.hostname;
+  var host=location.hostname;
   // Its server answers only on hoopsmatic.com (same address, no CORS).
   if(host!=="hoopsmatic.com"&&host!=="localhost")return;
   if(!document.documentElement.classList.contains("dt-early"))return;
-  DTF.on=LIVE||/[?&]draftpreview=1(&|$)/.test(q);
-  DTF.ask=/[?&]daily=1(&|$)/.test(q);
+  DTF.ask=/[?&]daily=1(&|$)/.test(location.search);
   DTF.wrap=document.getElementById("progressWrap");
+  // The preview page is answered only to whoever holds its key.
+  if(location.pathname.indexOf("/dt-lb/draft/")===0){DTF.on=true;return}
+  DTF.can=true;
+  try{DTF.on=localStorage.getItem("dtf_on_v1")==="1"}catch(e){}
 })();
+/* OPEN OR CLOSED IS DECIDED BY THE SERVER (LIVE in its wrangler.toml), so it can
+   be opened and closed without touching this page. While it says closed, nothing
+   of today's draft shows and this is the game without it. The last answer is
+   remembered: the box is there at once on the next visit, and an outage neither
+   hides an open draft nor shows a closed one. */
+function dtfAskOpen(){
+  if(!DTF.can)return Promise.resolve();
+  DTF.asked=Date.now();
+  return fetch("/dt-lb/draft/open",{cache:"no-store"}).then(function(r){
+    if(r.status===404)dtfSwitch(false);
+    else if(r.status===200)return r.json().then(function(j){if(j.day&&j.now){DTF.skew=j.now-Date.now();dtfSwitch(true)}});
+  }).catch(function(){});
+}
+function dtfSwitch(on){
+  var was=DTF.on;
+  DTF.on=on;
+  if(DTF.can)try{localStorage.setItem("dtf_on_v1",on?"1":"0")}catch(e){}
+  if(on===was)return;
+  if(on){dtfOffer();if(typeof dtfBegin==="function")dtfBegin()}
+  else{
+    DTF.opening=false;
+    var box=document.getElementById("dtfOffer"),card=document.getElementById("dtfCardGo");
+    if(box){DTF.home.replaceWith(box.querySelector(".dt-again"));box.remove()}      // the deal button goes back to its place
+    if(card)card.closest(".todaycup-card").outerHTML=dailyDreamCardHtml();
+  }
+}
 /* The day runs from 9:00 AM to 9:00 AM Eastern, summer time included. The same
    arithmetic as the server (dream-draft-server/src/index.js, hoopsmatic-worker). */
 function dtfOffset(ms){
@@ -1260,6 +1289,8 @@ function dtfOffer(){
       '<p class="dtf-msg" id="dtfMsg" role="status"></p>'+
       '<p class="dtf-next">Next draft in <b class="dtf-left"></b> (9:00 AM ET).</p>'+
       '<button class="dtf-link" aria-controls="dtfBest" aria-expanded="false" onclick="dtfYesterday(this)">Yesterday\u2019s best twelve</button><div id="dtfBest"></div>';
+    DTF.home=document.createTextNode("");deal.before(DTF.home);
+    var shut=document.getElementById("dtfShut");if(shut)shut.remove();
     sub.after(box);
     box.querySelector(".dtf-two").appendChild(deal);
   }
@@ -1277,7 +1308,7 @@ function dtfTick(){
 }
 /* A tap before the main script is in is kept, and answered when it arrives. */
 function dtfOpen(){DTF.opening=true;dtfOffer()}
-dtfOffer();
+dtfOffer();dtfAskOpen();
 /*}today*/  </script>
   <!-- =========== CAREER MODE =========== -->
   <div id="careerMode">
@@ -5861,10 +5892,23 @@ dtfOpen = async function () {
   }
   DTF.opening = DTF.busy = false;
   if (r && r.status === 200 && r.j.draft) { dtfEnter(r.j); return; }
+  if (r && r.status === 404 && DTF.can) { dtfShut(); return; }
   DTF.msg = "Today\u2019s draft can\u2019t be reached right now. Please try again later. The unlimited game works as usual.";
   try { sessionStorage.removeItem("dtf_open"); } catch (e) {}
   dtfCardBusy(false); dtfOffer();
 };
+
+/* Closed since this page was opened: the game goes on without it. */
+function dtfShut() {
+  const at = document.querySelector("#blitzMode .dt-intro-sub") || document.querySelector("#blitzMode .todaycup-card");
+  try { sessionStorage.removeItem("dtf_open"); } catch (e) {}
+  if (at && !document.getElementById("dtfShut")) {
+    const p = document.createElement("p");
+    p.id = "dtfShut"; p.className = "dtf-shut"; p.textContent = "Today\u2019s draft is closed right now. The unlimited game works as usual.";
+    at.after(p);
+  }
+  dtfSwitch(false); dtfSay("Today\u2019s draft is closed right now.");
+}
 
 function dtfEnter(j) {
   DTF.skew = j.now ? j.now - Date.now() : 0; DTF.day = j.day; DTF.msg = "";
@@ -5952,6 +5996,7 @@ async function dtfPump() {
       // The day is over, or the server will not take this move. Asking again would not help.
       s.q = []; s.net = "ended"; s.over = st === 409 && r.j.day && r.j.day !== s.day;
       if (s.over) DTF.skew = r.j.now - Date.now();
+      s.shut = st === 404; if (s.shut && DTF.can) dtfSwitch(false);
       dtfSay("This draft is closed."); dtfDraw();
       break;
     }
@@ -5972,7 +6017,7 @@ function dtfRetry() {
   if (s.net === "stopped") { s.net = "lost"; s.tries = 0; dtfStrip(); dtfPump(); } else if (_dtfWake) _dtfWake();
 }
 window.addEventListener("online", dtfRetry);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { dtfRetry(); if (DTF.on) dtfFlip(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { dtfRetry(); if (DTF.on) dtfFlip(); if (Date.now() - DTF.asked > 300000) dtfAskOpen(); } });
 
 function dtfSettle(s, m, j, outOfStep) {
   const was = s.d, d = s.d = j.draft;
@@ -6089,8 +6134,8 @@ function dtfDraw() {
   const over = ["G", "F", "C"].some(k => spots[k] > DT_TARGET[k]);
   const must = p.must && s.phase === "board";
   let body;
-  if (s.net === "ended") body = `<div class="dtf-panel"><h3>${s.over ? "Today\u2019s draft has closed" : "This draft can\u2019t go on"}</h3>
-      <p>${s.over ? "The day changed at 9:00 AM ET before you signed twelve, so this one doesn\u2019t count. A new draft is open." : "The server didn\u2019t accept the last move. Go back to the menu and open today\u2019s draft again."}</p>
+  if (s.net === "ended") body = `<div class="dtf-panel"><h3>${s.over ? "Today\u2019s draft has closed" : s.shut ? "Today\u2019s draft is closed right now" : "This draft can\u2019t go on"}</h3>
+      <p>${s.over ? "The day changed at 9:00 AM ET before you signed twelve, so this one doesn\u2019t count. A new draft is open." : s.shut ? "Your moves are saved. If it opens again before 9:00 AM ET, you can go on from here. The unlimited game works as usual." : "The server didn\u2019t accept the last move. Go back to the menu and open today\u2019s draft again."}</p>
       <div class="dtf-name"><button class="dt-b" onclick="dtfLeave()">Back to the menu</button></div></div>`;
   else if (phone && s.roster) body = `<div class="dtf-pane"><button class="dt-b dt-sign" data-k="roster" onclick="dtfRoster()">BACK TO THE CARDS</button>${dtfRosterHtml(d)}</div>`;
   else body = `<div class="dt-bar">
@@ -6340,11 +6385,14 @@ function dtfCardBusy(on) {
 function dtfFlip() {
   dtfTick();
   const day = dtfDay(dtfNow());
-  if (DTFS) { const n = document.getElementById("dtfNext"); if (n && DTFS.day !== day) n.hidden = false; }
-  else if (DTF.seen && DTF.seen !== day) dtfOffer();
+  const next = () => { const n = document.getElementById("dtfNext"); if (DTFS && n && DTFS.day !== day) n.hidden = !DTF.on; };
+  if (DTF.seen && DTF.seen !== day) dtfAskOpen().then(() => { next(); if (!DTFS) dtfOffer(); });
+  else next();
   DTF.seen = day;
 }
-if (DTF.on) {
+function dtfBegin() {
+  if (DTF.begun) return;
+  DTF.begun = true;
   setInterval(dtfFlip, 20000); dtfFlip();
   // Straight in: a tap made while this script was loading, a refresh in the
   // middle, or the ?daily=1 link for someone who has already begun.
@@ -6352,6 +6400,7 @@ if (DTF.on) {
   try { again = again || sessionStorage.getItem("dtf_open") === dtfDay(dtfNow()); } catch (e) {}
   if (again) dtfOpen();
 }
+if (DTF.on) dtfBegin();
 /*}today*//* Card that points to today's Daily Dream Team, like the Daily 73-9 card on the
    73-9 results screen. Shown on the results screen and on Career setup. It asks no
    server anything: the countdown is worked out here and "played today" comes from
