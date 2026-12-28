@@ -1296,7 +1296,7 @@ function dtfOffer(){
   }
   document.getElementById("dtfTxt").innerHTML=st==="done"?"You\u2019ve played today\u2019s draft. See your result and where you rank. Deal the pool is the unlimited game."
     :st==="open"?"Your draft is still open, exactly where you left it. Deal the pool is the unlimited game."
-    :"<b>One try</b>, and the same 30 cards for everyone. Today\u2019s cards always hold a twelve that wins. Deal the pool is the unlimited game.";
+    :"<b>One try</b>, and the same 30 cards for everyone. The best twelve always wins. No overtime: a tie counts as a loss. Deal the pool is the unlimited game.";
   var go=document.getElementById("dtfGo");
   go.textContent=DTF.opening?"OPENING\u2026":st==="done"?"SEE TODAY\u2019S RESULT":st==="open"?"FINISH TODAY\u2019S DRAFT":"PLAY TODAY\u2019S DRAFT";
   go.setAttribute("aria-disabled",DTF.opening?"true":"false");
