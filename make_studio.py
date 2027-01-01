@@ -660,6 +660,17 @@ STUDIO_JS = r"""
 """
 
 
+def cut_today(html):
+    """index.html without Today's draft: everything between its markers.
+
+    That draft belongs to the main game only, so it must not reach a generated
+    page. What is left is the game exactly as it was before the draft."""
+    html = re.sub(r"/\*today\{\*/.*?/\*\}today\*/", "", html, flags=re.S)
+    if re.search(r"dtf[A-Z_-]|DTF|today\{|\}today", html):
+        raise SystemExit("index.html has a piece of Today's draft outside its markers")
+    return html
+
+
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_IN
     dst = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_OUT
@@ -671,7 +682,7 @@ def main():
         print("refusing to write over the source -- the game must not change")
         return
 
-    html = io.open(src, encoding="utf-8", newline="").read()
+    html = cut_today(io.open(src, encoding="utf-8", newline="").read())
 
     # anchors, asserted: a silent miss would produce a studio file with no
     # studio in it, and that is exactly the sort of thing nobody notices
