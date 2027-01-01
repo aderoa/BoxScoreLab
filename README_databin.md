@@ -7,6 +7,8 @@ from the `nba-boxscores` database so the current season stays fresh.
 - `scripts/build_databin.py` — the generator (stdlib only). Rebuilds BOTH data.bin and salaries.json.
 - `scripts/add_bio_rows.py` — adds `bio.json` rows for players new in the current season (see below).
 - `data_history.bin` — FROZEN seasons <= 2024 (built once; never changes).
+  Its stats for 1985-86 to 2023-24 were taken again from nba-boxscores on 27 Dec 2026
+  (`scripts/fix_history_stats.py`; what changed: `docs/history-fix/`).
 - `positions.csv` — your Sheet2 export (PLAYER + POSITION columns). Authoritative for positions.
 - `salaries_sheet_2026-27.csv` — PLAYER, TEAM and "2027" (the 2026-27 salary) from the
   "Future Salaries" tab of Database Light. Authoritative for who's eligible in the current season.
